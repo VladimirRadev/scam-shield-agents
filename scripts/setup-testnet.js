@@ -3,6 +3,7 @@
 //   node --import tsx scripts/setup-testnet.js [step...]   steps: accounts contract agents keys cards (default: all)
 import fs from 'node:fs';
 import { DEPLOYMENT_FILE, explorer } from '../src/config.js';
+import { deploy, latest } from '../src/ccd/anchor.js';
 import {
   accountExists, balanceCcd, createAccount, faucet, hasIdentity, hasRole, issueIdentity, loadIdentity, roleAccount, saveRole,
 } from '../src/ccd/wallet.js';
@@ -54,7 +55,15 @@ async function accounts(d) {
   }
 }
 
-const STEPS = { accounts };
+/** audit_anchor instance owned by the Scam Shield account (the spike's instance 13211 is not used). */
+async function contract(d) {
+  if (d.auditAnchor?.contract) { console.log('audit_anchor exists', d.auditAnchor.contract, await latest(d.auditAnchor.contract)); return; }
+  const r = await deploy(roleAccount('shield'));
+  d.auditAnchor = { ...r, owner: roleAccount('shield').address, explorer: explorer.instance(r.contract.index, r.contract.subindex) };
+  console.log('audit_anchor deployed', JSON.stringify(d.auditAnchor));
+}
+
+const STEPS = { accounts, contract };
 export async function run(names = Object.keys(STEPS)) {
   const d = deployment();
   for (const n of names) { console.log(`== ${n}`); await STEPS[n](d); saveDeployment(d); }

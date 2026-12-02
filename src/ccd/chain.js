@@ -60,7 +60,7 @@ export async function view(contract, contractName, entrypoint, paramJson) {
   const schema = await contractSchema(contract);
   const cn = ContractName.fromString(contractName);
   const ep = EntrypointName.fromString(entrypoint);
-  const parameter = serializeUpdateContractParameters(cn, ep, paramJson, schema.buffer, schema.version);
+  const parameter = paramJson === undefined ? Parameter.empty() : serializeUpdateContractParameters(cn, ep, paramJson, schema.buffer, schema.version);
   const res = await retry(() => grpc().invokeContract({
     contract: ContractAddress.create(contract.index, contract.subindex),
     method: ReceiveName.create(cn, ep), parameter,

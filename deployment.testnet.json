@@ -35,5 +35,16 @@
       "credential": 0,
       "explorer": "https://ccdexplorer.io/testnet/account/4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj"
     }
+  },
+  "auditAnchor": {
+    "moduleRef": "45778ca83dc446ee4aebd1678a960b16fda826d48b78bf5a74748483d371def6",
+    "deployTx": "28785fbccda14face8a3c8dd774b83f8c31f507f963f356d605f35615b243c51",
+    "initTx": "358955ec06e4418d24c761dd9a40271259aa41a83e5ebe87ae42d1c28ad988ef",
+    "contract": {
+      "index": "13212",
+      "subindex": "0"
+    },
+    "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+    "explorer": "https://ccdexplorer.io/testnet/instance/13212/0"
   }
 }

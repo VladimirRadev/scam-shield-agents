@@ -1,0 +1,19 @@
+[package]
+name = "audit_anchor"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Anchors the head hash of Scam Shield's hash-chained verdict log on Concordium."
+
+[dependencies]
+concordium-std = "11.0"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
