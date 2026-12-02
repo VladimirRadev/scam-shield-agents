@@ -1,0 +1,3 @@
+Scam Shield core (redaction, the 39 deterministic scam signals and the scoring engine), copied unchanged from
+https://github.com/VladimirRadev/scam-shield, packages/core/src, commit 20e2f8ed3e35e31c0f3da3b597bf3d1e1326a417
+(27 Nov 2026), Apache-2.0, same author. It was written before this hackathon; nothing in this folder was changed.
