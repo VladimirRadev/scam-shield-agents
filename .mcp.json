@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "scam-shield": {
+      "command": "node",
+      "args": ["--import", "tsx", "src/mcp/server.js"]
+    }
+  }
+}

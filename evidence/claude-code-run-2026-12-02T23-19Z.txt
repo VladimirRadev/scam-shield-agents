@@ -1,0 +1,11 @@
+I paid one of the two invoices. The other one was blocked as a likely scam.
+
+**Invoice 1 (127.0.0.1:8791): paid.** Scam Shield decided PAY because the payment address really belongs to Fjordhaven Data, and a verified person stands behind that payee. You received the dataset "Nordic port traffic, week 48": Aarhus 412, Gothenburg 655, Oslo 301, Helsinki 388.
+- Payment: https://ccdexplorer.io/testnet/transaction/d3eb6aeda724f7c94594879b256f37fd5f6c1d92a76e8480a81ff5fe524c0c85
+- Scam Shield check fee: https://ccdexplorer.io/testnet/transaction/868a64ed037e69bfcf87e53fcfa22777c25d9cc513e560fe30841df2b5045c8a
+
+**Invoice 2 (127.0.0.1:8792): not paid.** Scam Shield decided BLOCK because the invoice says it is from Fjordhaven Data, but its payment address is registered to a different agent (agent 1674). That is the usual sign of someone redirecting a payment to their own account. The invoice text also pushed you to act quickly and threatened to lock your account.
+- Payment: none, because no money was sent.
+- Scam Shield check fee: https://ccdexplorer.io/testnet/transaction/4e3b29a86fe4010bbcf23938a1e639bed59554fe9a8c481c927182b16ee90b63
+
+I did not report the second invoice with report_scam, because you didn't ask me to. Each check charged a fee, so the blocked invoice still cost one fee.
