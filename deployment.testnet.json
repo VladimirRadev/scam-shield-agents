@@ -1,0 +1,39 @@
+{
+  "network": "Concordium testnet",
+  "accounts": {
+    "buyer": {
+      "address": "4cqJyaefxkTPeXCuAAReayf4VSx1vWjrz2y5aXZs69B7P2rPe7",
+      "identity": "mira",
+      "credential": 1,
+      "explorer": "https://ccdexplorer.io/testnet/account/4cqJyaefxkTPeXCuAAReayf4VSx1vWjrz2y5aXZs69B7P2rPe7"
+    },
+    "shield": {
+      "faucet": 200,
+      "address": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+      "identity": "operator",
+      "credential": 0,
+      "explorer": "https://ccdexplorer.io/testnet/account/3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2"
+    },
+    "facilitator": {
+      "faucet": 200,
+      "address": "4rXP6oL2jajCP9j8QMQJdzLmZF2vHupvddZnrvcgfnBNN2fVyi",
+      "identity": "operator",
+      "credential": 1,
+      "explorer": "https://ccdexplorer.io/testnet/account/4rXP6oL2jajCP9j8QMQJdzLmZF2vHupvddZnrvcgfnBNN2fVyi"
+    },
+    "merchant": {
+      "faucet": 200,
+      "address": "3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY",
+      "identity": "fjord",
+      "credential": 0,
+      "explorer": "https://ccdexplorer.io/testnet/account/3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY"
+    },
+    "impostor": {
+      "faucet": 200,
+      "address": "4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj",
+      "identity": "impostor",
+      "credential": 0,
+      "explorer": "https://ccdexplorer.io/testnet/account/4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj"
+    }
+  }
+}
