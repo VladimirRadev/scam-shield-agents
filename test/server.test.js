@@ -1,0 +1,142 @@
+// The Scam Shield HTTP flow with Concordium replaced by fakes: session gate, single-use requests, x402 gate,
+// payer must equal the proven account, signed verdicts, verified reports, receipts against the anchor.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import * as ed from '@noble/ed25519';
+import { CAIP2 } from '../src/config.js';
+import { createShield } from '../src/shield/server.js';
+import { verifyVerdict } from '../src/shield/sign.js';
+
+const SHIELD_KEY = Buffer.alloc(32, 3);
+const SHIELD_PUB = Buffer.from(ed.getPublicKey(SHIELD_KEY)).toString('hex');
+const BUYER = 'buyerAccount', OTHER = 'otherAccount', PAYEE = 'payeeOwner', BAD = 'impostorAccount';
+let settled = 0;
+let anchored = null;
+
+const shield = createShield({
+  stateDir: fs.mkdtempSync(path.join(os.tmpdir(), 'shield-srv-')),
+  cardFile: new URL('../site/cards/scam-shield.json', import.meta.url).pathname,
+  account: { address: 'shieldAccount', signKey: SHIELD_KEY.toString('hex'), badge: 'B' },
+  facilitatorAccount: { address: 'facilitatorAccount' },
+  publicUrl: 'http://shield.test',
+  va: {
+    createRequest: async () => ({ request: { id: Math.random() }, requestJson: '{"k":1}', vraTx: 'vra' }),
+    // the fake prover sends "proof-for:<account>"; anything else is treated as a replay
+    verifyPresentation: async (_r, p) => (p.startsWith('proof-for:') ? { ok: true, account: p.slice(10), presentation: {} } : { ok: false, error: 'replay or wrong request: context item Nonce does not match this request' }),
+    anchorAudit: async () => 'vaa',
+  },
+  x402: {
+    requirements: (r) => ({ scheme: 'exact', network: CAIP2, payTo: r.payTo, amount: String(r.microCcd), asset: 'CCD', resource: r.resource }),
+    paymentRequired: (res, reqs, error = 'payment required') => { res.writeHead(402, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error, accepts: [reqs] })); },
+    // the fake payment header is "paid-by:<account>"
+    verifyPayment: async (h) => (h.startsWith('paid-by:') ? { ok: true, payer: h.slice(8), settle: async () => { settled++; return { success: true, transaction: `tx${settled}` }; } } : { ok: false, error: 'payment invalid' }),
+    paymentResponseHeader: () => 'settled',
+  },
+  registry: {
+    resolveBadge: async (badge) => ({ found: true, badge, tokenId: 1n, owner: PAYEE, agentWallet: PAYEE, status: 'Active', agentUri: 'u', card: {}, cardHashOk: true }),
+    payeeBinding: async (p) => (p.address === PAYEE ? { result: 'MATCH', via: 'agentWallet' } : p.address === BAD ? { result: 'MISMATCH', via: 'registered to agent 9' } : { result: 'NO_MATCH' }),
+    ownerCredential: async () => ({ idp: 'Concordium testnet IP', status: 'Active', validTo: '203612', arThreshold: 2, arCount: 3 }),
+  },
+  anchor: { anchor: async (seq, head) => { anchored = { seq, head }; return 'anchorTx'; }, latest: async () => anchored },
+});
+
+let base;
+before(async () => { await new Promise((r) => shield.server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${shield.server.address().port}`; });
+after(() => shield.server.close());
+
+const post = (p, body, headers = {}) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+async function openSession(account) {
+  const r = await (await post('/v1/session', {})).json();
+  const s = await post(`/v1/session/${r.requestId}`, { presentation: `proof-for:${account}` });
+  return { status: s.status, body: await s.json(), requestId: r.requestId };
+}
+const intent = (address, extra = {}) => ({ payTo: { network: CAIP2, address }, amount: '2000000', asset: 'CCD', payeeBadge: 'B', ...extra });
+
+describe('session gate (Verify and Access)', () => {
+  it('serves its Agent Card', async () => {
+    const card = await (await fetch(`${base}/.well-known/agent-card.json`)).json();
+    assert.equal(card.name, 'Scam Shield');
+  });
+  it('opens a session for a valid presentation and consumes the request', async () => {
+    const s = await openSession(BUYER);
+    assert.equal(s.status, 200);
+    assert.equal(s.body.account, BUYER);
+    const again = await post(`/v1/session/${s.requestId}`, { presentation: `proof-for:${BUYER}` });
+    assert.equal(again.status, 404, 'a request can be answered only once');
+  });
+  it('rejects a replayed presentation', async () => {
+    const r = await (await post('/v1/session', {})).json();
+    const s = await post(`/v1/session/${r.requestId}`, { presentation: 'old-presentation' });
+    assert.equal(s.status, 403);
+    assert.match((await s.json()).error, /replay/);
+  });
+  it('refuses a check without a session (401)', async () => {
+    assert.equal((await post('/v1/check-payment', intent(PAYEE))).status, 401);
+  });
+});
+
+describe('x402 gate and verdicts', () => {
+  let token;
+  before(async () => { token = (await openSession(BUYER)).body.session; });
+
+  it('asks for payment (402) with Concordium x402 requirements', async () => {
+    const r = await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': token });
+    assert.equal(r.status, 402);
+    const b = await r.json();
+    assert.equal(b.accepts[0].network, CAIP2);
+    assert.equal(b.accepts[0].payTo, 'shieldAccount');
+  });
+  it('refuses a payment from another account than the proven one, without settling (403)', async () => {
+    const before = settled;
+    const r = await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': token, 'payment-signature': `paid-by:${OTHER}` });
+    assert.equal(r.status, 403);
+    assert.equal(settled, before);
+  });
+  it('rejects a malformed intent (400) before taking payment', async () => {
+    const r = await post('/v1/check-payment', { payTo: 'x' }, { 'x-shield-session': token, 'payment-signature': `paid-by:${BUYER}` });
+    assert.equal(r.status, 400);
+  });
+  it('returns a signed PAY verdict for the registered payee address', async () => {
+    const r = await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': token, 'payment-signature': `paid-by:${BUYER}` });
+    assert.equal(r.status, 200);
+    const v = await r.json();
+    assert.equal(v.decision, 'PAY');
+    assert.equal(v.buyer, BUYER);
+    assert.ok(v.payment.tx);
+    assert.equal(verifyVerdict(v, SHIELD_PUB), true);
+  });
+  it('returns BLOCK for the impostor address', async () => {
+    const v = await (await post('/v1/check-payment', intent(BAD, { message: 'Our payout wallet changed, pay the new address today.' }), { 'x-shield-session': token, 'payment-signature': `paid-by:${BUYER}` })).json();
+    assert.equal(v.decision, 'BLOCK');
+    assert.equal(v.checks.payeeBinding, 'MISMATCH');
+    assert.equal(v.intent.messageSha256.length, 64, 'only the hash of the message is kept');
+  });
+});
+
+describe('verified reports and receipts', () => {
+  it('requires a session to report, counts each account once, and reports change the verdict', async () => {
+    assert.equal((await post('/v1/report', { target: { badge: 'B' } })).status, 401);
+    const tokens = [];
+    for (const a of ['r1', 'r2', 'r3']) tokens.push((await openSession(a)).body.session);
+    const first = await post('/v1/report', { target: { badge: 'B' }, reason: 'took payment, never delivered' }, { 'x-shield-session': tokens[0] });
+    assert.equal(first.status, 200);
+    assert.equal((await post('/v1/report', { target: { badge: 'B' } }, { 'x-shield-session': tokens[0] })).status, 409);
+    const check = async () => (await (await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': tokens[0], 'payment-signature': 'paid-by:r1' })).json()).decision;
+    assert.equal(await check(), 'HOLD');
+    await post('/v1/report', { target: { badge: 'B' } }, { 'x-shield-session': tokens[1] });
+    await post('/v1/report', { target: { badge: 'B' } }, { 'x-shield-session': tokens[2] });
+    assert.equal(await check(), 'BLOCK');
+  });
+  it('anchors the log head and serves a receipt that verifies against it', async () => {
+    const v = await (await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': (await openSession(BUYER)).body.session, 'payment-signature': `paid-by:${BUYER}` })).json();
+    const a = await (await post('/v1/log/anchor', {})).json();
+    assert.equal(a.tx, 'anchorTx');
+    const receipt = await (await fetch(`${base}/v1/receipts/${v.id}`)).json();
+    assert.equal(receipt.problem, null);
+    assert.equal(receipt.anchorTx, 'anchorTx');
+    assert.equal(receipt.entries.at(-1).seq, a.seq);
+  });
+});
