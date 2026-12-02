@@ -1,0 +1,65 @@
+{
+  "name": "Scam Shield",
+  "description": "Checks a payment before an AI agent sends it: verified-human owner, payee address binding (Verification of Payee across chains), 39 scam signals in the payment request, verified reports. Paid per check over x402; every verdict is signed and anchored on Concordium.",
+  "url": "http://127.0.0.1:8790",
+  "version": "1.0.0",
+  "capabilities": {
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WSBh5tpD33PAHR385",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9WSBh5tpD33PAHR385",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "check-payment",
+      "name": "Check a payment before sending it",
+      "description": "POST /v1/check-payment with an x402 payment; returns a signed PAY, HOLD or BLOCK verdict.",
+      "tags": [
+        "payments",
+        "fraud",
+        "x402"
+      ]
+    },
+    {
+      "id": "report-scam",
+      "name": "Report a scam agent or address",
+      "description": "POST /v1/report; only verified humans (Concordium ID session) can report, once per account and target.",
+      "tags": [
+        "reputation"
+      ]
+    }
+  ],
+  "registrations": [
+    {
+      "agentId": 1671,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}

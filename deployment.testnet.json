@@ -46,5 +46,87 @@
     },
     "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
     "explorer": "https://ccdexplorer.io/testnet/instance/13212/0"
+  },
+  "agents": {
+    "shield": {
+      "name": "Scam Shield",
+      "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+      "tokenId": 1671,
+      "badge": "JyP9WSBh5tpD33PAHR385",
+      "registerTx": "6c800c9ec4b86451332736568028f59d3383d6fca92504850115bce849de9eda",
+      "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/6c800c9ec4b86451332736568028f59d3383d6fca92504850115bce849de9eda",
+      "setUriTx": "39ebeff4696e35849be01d31eebca742183dbb3d74b0fce14e4e9e4bdb3dd79b",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/39ebeff4696e35849be01d31eebca742183dbb3d74b0fce14e4e9e4bdb3dd79b",
+      "cardUri": "http://127.0.0.1:8787/cards/scam-shield.json",
+      "cardSha256": "6927414d9686c412408516c41e7e3eb08ab396331241b3fb32f02eaa5bdf60de"
+    },
+    "merchant": {
+      "name": "Fjordhaven Data",
+      "owner": "3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY",
+      "tokenId": 1672,
+      "badge": "JyP9WTHB1vK8sAcvxnvxD",
+      "registerTx": "69b9249fce0d5f2fb9e2d26d093e9cf94a9c12ea179dbcc7937f262fb9a142b4",
+      "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/69b9249fce0d5f2fb9e2d26d093e9cf94a9c12ea179dbcc7937f262fb9a142b4",
+      "setUriTx": "0e4f3c4be1c2a1d912f098bd984ff07f532b83c37dda7f1b80b7dcb7bffabc7a",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/0e4f3c4be1c2a1d912f098bd984ff07f532b83c37dda7f1b80b7dcb7bffabc7a",
+      "cardUri": "http://127.0.0.1:8787/cards/fjordhaven-data.json",
+      "cardSha256": "a71a3dafe52262fb9272c353cdafdf4a171ba5514f4d83478621f9f21ad09667"
+    },
+    "buyer": {
+      "name": "Mira's errand agent",
+      "owner": "4cqJyaefxkTPeXCuAAReayf4VSx1vWjrz2y5aXZs69B7P2rPe7",
+      "tokenId": 1673,
+      "badge": "JyP9WUNewwp4hHriWsyYV",
+      "registerTx": "cb91c5a29d7ff8a3c71afb54cc1a6be5dc69f001aa91d79b8b528d8c11e3bf06",
+      "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/cb91c5a29d7ff8a3c71afb54cc1a6be5dc69f001aa91d79b8b528d8c11e3bf06",
+      "setUriTx": "316e22a4c83f039d8bd373494e9304200e4f76a57969d8008ead3db2759582c1",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/316e22a4c83f039d8bd373494e9304200e4f76a57969d8008ead3db2759582c1",
+      "cardUri": "http://127.0.0.1:8787/cards/errand-agent.json",
+      "cardSha256": "1f226aed8ff0542a7dc27e9d93544d33d5edc58b92db2276315d5652d0318d36"
+    },
+    "impostor": {
+      "name": "Fjordhaven Data",
+      "owner": "4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj",
+      "tokenId": 1674,
+      "badge": "JyP9WVU8syJzXR6ZcpPMd",
+      "registerTx": "17496e63c23e8c631140a66d4fe986fbf7c65bb5807ff5216ab3965df882352f",
+      "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/17496e63c23e8c631140a66d4fe986fbf7c65bb5807ff5216ab3965df882352f",
+      "setUriTx": "eb8d4b34349214e61fc3b8080d00b81e44cc5303ad65c4c232f074238b4ce0fb",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/eb8d4b34349214e61fc3b8080d00b81e44cc5303ad65c4c232f074238b4ce0fb",
+      "cardUri": "http://127.0.0.1:8787/cards/fjordhaven-data-lookalike.json",
+      "cardSha256": "7a09106a434412cff8c622b9fa236d5f91caea90b496636a07a1928e624dedae"
+    }
+  },
+  "externalKeys": {
+    "merchantSolana": {
+      "namespace": "solana:devnet",
+      "key_type": "ed25519",
+      "public_key_hex": "38ca216bd4c02a8d1556f06c0f96e43690c82a5f9e8717931cfd7e9d2ca98d8c",
+      "address": "4pgbb9q45Hb6JdieDJfUsTMb2XYWMqdg6by5UmQEPQAf",
+      "owner": "3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY",
+      "scheme": "solana-ed25519",
+      "tx": "acd7e1dca9925e095c952de9be835795b9146b9ae7d3482ca69a844b153d89e2",
+      "txUrl": "https://ccdexplorer.io/testnet/transaction/acd7e1dca9925e095c952de9be835795b9146b9ae7d3482ca69a844b153d89e2"
+    },
+    "merchantEvm": {
+      "namespace": "eip155:84532",
+      "key_type": "secp256k1-uncompressed",
+      "public_key_hex": "040f7946e7815820c52b81fcd012302a262060a1ab47bb96a9cb59d15bffd122f84b289f46a3e73ac3d3bae8256d0ffc480bf85bdb1cc420f3f9680a6777c6f3c3",
+      "address": "0xac2cd297d2d0eea2271c6cb8ec984bf92a0e3f81",
+      "owner": "3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY",
+      "scheme": "ethereum-personal-sign",
+      "tx": "52742d9eabe2106f450fed76989dfb40a6bc678d26931aa8268c9cebc7c05376",
+      "txUrl": "https://ccdexplorer.io/testnet/transaction/52742d9eabe2106f450fed76989dfb40a6bc678d26931aa8268c9cebc7c05376"
+    },
+    "impostorSolana": {
+      "namespace": "solana:devnet",
+      "key_type": "ed25519",
+      "public_key_hex": "4602c005599e381383699adf711fc62fc67de5455db7334bf61b03e56ca035e0",
+      "address": "5iHyKYVdQhsVsRWLJLtT5rRXstWkfCziyZPBhU7pNLx7",
+      "owner": "4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj",
+      "scheme": "solana-ed25519",
+      "tx": "a9d806df80b4a9ad42d9b1605623597ef0a61fca482059af79a67fbe62019044",
+      "txUrl": "https://ccdexplorer.io/testnet/transaction/a9d806df80b4a9ad42d9b1605623597ef0a61fca482059af79a67fbe62019044"
+    }
   }
 }

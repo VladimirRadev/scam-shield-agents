@@ -1,0 +1,75 @@
+{
+  "name": "Fjordhaven Data",
+  "description": "Sells a small Nordic port-traffic dataset to agents over x402.",
+  "url": "http://127.0.0.1:8791",
+  "version": "1.0.0",
+  "capabilities": {
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WTHB1vK8sAcvxnvxD",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9WTHB1vK8sAcvxnvxD",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      },
+      {
+        "uri": "urn:scam-shield-agents:payout-keys:v1",
+        "description": "Payout keys on other chains, each bound to the owner account in CIS-8",
+        "required": false,
+        "params": {
+          "keys": [
+            {
+              "namespace": "solana:devnet",
+              "key_type": "ed25519",
+              "public_key_hex": "38ca216bd4c02a8d1556f06c0f96e43690c82a5f9e8717931cfd7e9d2ca98d8c"
+            },
+            {
+              "namespace": "eip155:84532",
+              "key_type": "secp256k1-uncompressed",
+              "public_key_hex": "040f7946e7815820c52b81fcd012302a262060a1ab47bb96a9cb59d15bffd122f84b289f46a3e73ac3d3bae8256d0ffc480bf85bdb1cc420f3f9680a6777c6f3c3"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "dataset",
+      "name": "Nordic port traffic dataset",
+      "description": "GET /dataset, paid over x402 (2 CCD).",
+      "tags": [
+        "data",
+        "x402"
+      ]
+    }
+  ],
+  "registrations": [
+    {
+      "agentId": 1672,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
