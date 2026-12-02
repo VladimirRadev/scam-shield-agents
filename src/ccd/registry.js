@@ -25,6 +25,8 @@ export function parseBadge(badge) {
 }
 
 const opt = (o) => (o && 'Some' in o ? o.Some[0] : undefined);
+// The schema decodes a 32-byte hash as a list of numbers; we use lowercase hex everywhere.
+const hex32 = (v) => (v === undefined ? undefined : Array.isArray(v) ? Buffer.from(v.map(Number)).toString('hex') : String(v).toLowerCase());
 
 /** CIS-8004 agentOf(token) from chain, or null when no such agent exists. */
 export async function agentOf(tokenId) {
@@ -32,7 +34,7 @@ export async function agentOf(tokenId) {
   if (!r) return null;
   return {
     tokenId: BigInt(tokenId), owner: r.owner_account, agentWallet: opt(r.agent_wallet), agentUri: opt(r.agent_uri),
-    metadataHash: opt(r.metadata_hash), status: Object.keys(r.status)[0], registeredAt: r.registered_at,
+    metadataHash: hex32(opt(r.metadata_hash)), status: Object.keys(r.status)[0], registeredAt: r.registered_at,
   };
 }
 
@@ -64,7 +66,7 @@ export async function resolveBadge(badge, fetchImpl = fetch) {
       const c = await fetchCard(agent.agentUri, fetchImpl);
       out.card = c.json;
       out.cardSha256 = c.sha256;
-      out.cardHashOk = !!agent.metadataHash && c.sha256 === agent.metadataHash.toLowerCase();
+      out.cardHashOk = !!agent.metadataHash && c.sha256 === agent.metadataHash;
     } catch (e) { out.cardError = String(e.message ?? e); }
   }
   return out;

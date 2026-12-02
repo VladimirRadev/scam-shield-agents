@@ -176,7 +176,7 @@ async function cards(d) {
     const uri = cardUrl(a.slug);
     const hash = sha256Hex(bytes);
     const onChain = await agentOf(reg.tokenId);
-    if (onChain.agentUri !== uri || onChain.metadataHash?.toLowerCase() !== hash) {
+    if (onChain.agentUri !== uri || onChain.metadataHash !== hash) {
       const built = await mcp('build_set_agent_uri', { token_id: String(reg.tokenId), agent_uri: uri, metadata_hash_hex: hash, sender: reg.owner });
       const tx = await submitBuilt(roleAccount(a.role), built, `setAgentURI ${key}`);
       reg.setUriTx = tx.hash;

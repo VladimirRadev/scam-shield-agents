@@ -64,7 +64,7 @@ export function createShield(deps) {
       const { request, requestJson, vraTx } = await deps.va.createRequest(deps.publicUrl, 'Scam Shield buyer session');
       const id = crypto.randomUUID();
       pending.set(id, { request, created: Date.now() });
-      send(res, 200, { requestId: id, request: JSON.parse(requestJson), vraTx });
+      send(res, 200, { requestId: id, requestJson, vraTx });
     },
 
     // 2. The buyer answers with an account-bound ZK presentation. The request is consumed whatever the outcome.
