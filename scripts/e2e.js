@@ -6,7 +6,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AccountAddress } from '@concordium/web-sdk';
 import { CAIP2, DEPLOYMENT_FILE, ROOT, explorer } from '../src/config.js';
-import { startCards } from '../src/agents/cards-server.js';
 import { Errand } from '../src/agents/errand.js';
 import { startMerchant } from '../src/agents/merchant.js';
 import { balanceCcd, roleAccount } from '../src/ccd/wallet.js';
@@ -25,7 +24,6 @@ function step(name, expected, got, details = {}, mustInclude = null) {
 const why = (v) => v.reasons.filter((r) => r.severity !== 'info').map((r) => r.code).join(', ') || v.reasons.map((r) => r.code).join(', ');
 const vlinks = (v) => ({ verdictId: v.id, shieldFeeTx: explorer.tx(v.payment.tx), binding: v.checks.payeeBinding, codes: v.reasons.map((r) => r.code) });
 
-const cards = await startCards();
 const shield = await startShield();
 const merchant = await startMerchant({ kind: 'merchant' });
 const impostor = await startMerchant({ kind: 'impostor' });
@@ -63,12 +61,14 @@ try {
   const wrong = await check({ payTo: { network: CAIP2, address: random }, amount: '2000000', asset: 'CCD', payeeBadge: M.badge });
   step('wrong payee address (unbound)', 'BLOCK', wrong.decision, { why: why(wrong), ...vlinks(wrong) }, 'PAYEE_NOT_BOUND');
 
-  // 5. The merchant's Agent Card is changed after its hash was pinned on chain
-  const cardPath = '/cards/fjordhaven-data.json';
-  const original = fs.readFileSync(path.join(ROOT, 'site', cardPath));
-  cards.tamper(cardPath, Buffer.from(original.toString('utf8').replace('Sells a small', 'Now also sells a small')));
-  const changed = await check({ payTo: { network: CAIP2, address: M.owner }, amount: '2000000', asset: 'CCD', payeeBadge: M.badge });
-  cards.restore(cardPath);
+  // 5. The merchant's Agent Card is changed after its hash was pinned on chain. Simulated in this process: Scam Shield
+  //    gets different bytes for the published card URL; the card on GitHub Pages itself is not edited.
+  const original = fs.readFileSync(path.join(ROOT, 'site/cards/fjordhaven-data.json'));
+  const changedCard = Buffer.from(original.toString('utf8').replace('Sells a small', 'Now also sells a small'));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, init) => (String(url) === M.cardUri ? Promise.resolve(new Response(changedCard, { status: 200 })) : realFetch(url, init));
+  let changed;
+  try { changed = await check({ payTo: { network: CAIP2, address: M.owner }, amount: '2000000', asset: 'CCD', payeeBadge: M.badge }); } finally { globalThis.fetch = realFetch; }
   step('changed Agent Card', 'HOLD', changed.decision, { why: why(changed), ...vlinks(changed) }, 'CARD_CHANGED');
 
   // 6. Payouts on other chains, bound to the merchant's owner account in CIS-8
@@ -114,6 +114,6 @@ try {
   fs.writeFileSync(file, `${JSON.stringify({ network: 'Concordium testnet', finishedAt: new Date().toISOString(), failures, auditAnchor: d.auditAnchor.explorer,
     agents: Object.fromEntries(Object.entries(d.agents).map(([k, v]) => [k, { badge: v.badge, registerTx: v.registerTxUrl }])), results }, null, 2)}\n`);
   console.log(`\n${failures ? `${failures} FAILED` : 'ALL PASSED'}; evidence ${path.relative(ROOT, file)}`);
-  for (const s of [cards.server, shield.server, merchant.server, impostor.server]) s.close();
+  for (const s of [shield.server, merchant.server, impostor.server]) s.close();
   process.exit(failures ? 1 : 0);
 }

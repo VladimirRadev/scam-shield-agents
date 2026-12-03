@@ -96,12 +96,12 @@ Requirements: Node 22 or newer; Rust with `cargo-concordium` 5 for the contract 
 
 ```sh
 npm ci                        # dependencies (pinned)
-npm test                      # 71 unit and HTTP tests, offline
+npm test                      # 72 unit and HTTP tests, offline
 (cd contracts/audit_anchor && cargo concordium test --out concordium-out/module.wasm.v1)   # 4 contract tests
 npm run setup                 # idempotent testnet setup: identities, accounts, faucet, contract, agents, CIS-8, cards
 npm run setup -- new-anchor   # a fresh audit_anchor instance; needed before e2e with a fresh SHIELD_STATE_DIR
 SHIELD_STATE_DIR=state/e2e-$(date +%s) npm run e2e   # the whole flow on testnet with a clean log, prints CCDExplorer links
-npm run demo                  # keep the 4 services running (cards, Scam Shield, merchant, impostor)
+npm run demo                  # keep the 3 local services running (Scam Shield, merchant, impostor)
 claude                        # in this folder: Claude Code picks up .mcp.json; ask it to pay http://127.0.0.1:8792/invoice
 ```
 
@@ -124,11 +124,12 @@ anchor into an instance whose latest head is not in its own log.
   permanent block of someone else's agent. Production should weight reports, for example by account age.
 - PAY says the address belongs to the badge holder. It does not say the badge holder is the company named on the
   invoice.
-- The Agent Cards are served from `127.0.0.1:8787` until they are published. Publishing them at a public URL takes
-  one re-pin (`CARD_BASE_URL=<url> npm run setup -- cards`). Scam Shield fetches a card only from the configured card
-  origin (`CARD_BASE_URL`; plain http is accepted only there, for the local demo) or over https from a host in
-  `CARD_HOSTS`, follows no redirects, reads at most 64 KB, and reports fetch errors as fixed categories, never as raw
-  error text.
+- The Agent Cards are published on GitHub Pages (https://vladimirradev.github.io/scam-shield-agents/cards/) and their
+  SHA-256 hashes are pinned on chain. Moving them to another URL takes one re-pin
+  (`CARD_BASE_URL=<url> npm run setup -- cards`). Scam Shield fetches a card only over https from the host of
+  `CARD_BASE_URL` or a host listed in `CARD_HOSTS`, follows no redirects, reads at most 64 KB, and reports fetch errors
+  as fixed categories, never as raw error text. The e2e shows a changed card by giving Scam Shield different bytes for
+  the card URL inside its own process; the published card is never edited.
 - The sanctioned-country list in the session proof is a demo policy.
 - The hosted Agent Registry MCP service is used only to build write payloads during setup. Before signing, Scam
   Shield checks that each payload targets the official registry contract.
