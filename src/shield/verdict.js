@@ -1,9 +1,8 @@
 // The verdict engine. Every dependency (chain reads, reports, the clock) is passed in, so each PAY / HOLD / BLOCK
 // path can be tested without a network. Decision rule: any "high" reason -> BLOCK, else any "warn" -> HOLD, else PAY.
+// PAY means "this address belongs to the holder of this badge", not "the badge holder is the company named on the invoice".
 import crypto from 'node:crypto';
 import { analyzeLocal } from '../../vendor/scamshield-core/src/engine.ts';
-
-export const REPORTS_TO_BLOCK = 3;
 
 const R = (code, severity, text) => ({ code, severity, text });
 export const targetKeys = (intent) => [intent.payeeBadge && `badge:${intent.payeeBadge}`, `addr:${intent.payTo.network}:${intent.payTo.address}`].filter(Boolean);
@@ -19,6 +18,8 @@ export function invalidIntent(i) {
   if (!i || typeof i !== 'object') return 'body must be a JSON object';
   if (!i.payTo || typeof i.payTo.network !== 'string' || typeof i.payTo.address !== 'string') return 'payTo.network and payTo.address are required';
   if (i.payTo.address.length > 128 || i.payTo.network.length > 64) return 'payTo too long';
+  if (i.amount !== undefined && (typeof i.amount !== 'string' || !/^\d{1,30}$/.test(i.amount))) return 'amount must be a whole number of the smallest unit, as a string';
+  if (i.asset !== undefined && (typeof i.asset !== 'string' || !/^[A-Za-z0-9._-]{1,16}$/.test(i.asset))) return 'asset must be a short code such as CCD';
   if (i.payeeBadge !== undefined && (typeof i.payeeBadge !== 'string' || i.payeeBadge.length > 64)) return 'payeeBadge must be a short string';
   if (i.message !== undefined && (typeof i.message !== 'string' || i.message.length > 20000)) return 'message must be a string under 20000 characters';
   return null;
@@ -61,10 +62,11 @@ export async function evaluate(intent, deps) {
     }
   }
 
+  // Reports give at most HOLD: one identity can open many accounts, so reports alone must never be a free,
+  // permanent BLOCK of someone else's agent.
   const n = await deps.reportCount(targetKeys(intent));
   checks.reports = { verified: n };
-  if (n >= REPORTS_TO_BLOCK) reasons.push(R('REPORTED', 'high', `${n} verified humans reported this payee as a scam.`));
-  else if (n > 0) reasons.push(R('REPORTED', 'warn', `${n} verified human${n > 1 ? 's' : ''} reported this payee as a scam.`));
+  if (n > 0) reasons.push(R('REPORTED', 'warn', `${n} verified human${n > 1 ? 's' : ''} reported this payee as a scam.`));
 
   if (intent.message) {
     // The 39 deterministic signals of the existing Scam Shield core, on the text that asked for the payment.

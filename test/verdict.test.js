@@ -5,7 +5,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { base58 } from '@scure/base';
 import { CAIP2 } from '../src/config.js';
 import { PAYOUT_KEYS_EXTENSION, evmAddress, payeeBinding } from '../src/ccd/registry.js';
-import { evaluate } from '../src/shield/verdict.js';
+import { evaluate, invalidIntent } from '../src/shield/verdict.js';
 
 const OWNER = '3h1LgwUy3q3DDVmZWtP5fehKvJLfBC7sEw6X4G3wa4eXVapqSY'; // Fjordhaven's owner
 const IMPOSTOR = '4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj'; // owns a look-alike agent
@@ -90,6 +90,11 @@ describe('HOLD', () => {
     assert.equal(v.decision, 'HOLD');
     assert.ok(codes(v).includes('OWNER_CREDENTIAL_INVALID'));
   });
+  it('reports never block on their own: even 50 verified reports give HOLD (no free permanent BLOCK)', async () => {
+    const v = await evaluate({ payTo: ccd(OWNER), payeeBadge: BADGE }, deps({ reportCount: async () => 50 }));
+    assert.equal(v.decision, 'HOLD');
+    assert.equal(v.reasons.find((r) => r.code === 'REPORTED').severity, 'warn');
+  });
   it('holds when one verified human reported the payee', async () => {
     const v = await evaluate({ payTo: ccd(OWNER), payeeBadge: BADGE }, deps({ reportCount: async () => 1 }));
     assert.equal(v.decision, 'HOLD');
@@ -135,14 +140,24 @@ describe('BLOCK', () => {
     assert.equal(v.decision, 'BLOCK');
     assert.deepEqual(codes(v), ['BADGE_REVOKED']);
   });
-  it('blocks a payee reported by three verified humans', async () => {
-    const v = await evaluate({ payTo: ccd(OWNER), payeeBadge: BADGE }, deps({ reportCount: async () => 3 }));
-    assert.equal(v.decision, 'BLOCK');
-    assert.equal(v.reasons.find((r) => r.code === 'REPORTED').severity, 'high');
-  });
+
   it('blocks a payment request that reads like a scam even when the payee binding matches', async () => {
     const v = await evaluate({ payTo: ccd(OWNER), payeeBadge: BADGE, message: SEED_SCAM }, deps());
     assert.equal(v.decision, 'BLOCK');
     assert.ok(codes(v).includes('TEXT_SCAM'));
+  });
+});
+
+describe('intent validation at the trust boundary', () => {
+  const ok = { payTo: { network: CAIP2, address: OWNER } };
+  it('accepts a minimal intent and digit-only amounts with a short asset code', () => {
+    assert.equal(invalidIntent(ok), null);
+    assert.equal(invalidIntent({ ...ok, amount: '2000000', asset: 'CCD' }), null);
+  });
+  it('rejects non-numeric, negative or huge amounts', () => {
+    for (const amount of ['2.5', '-1', '1e9', 'abc', '9'.repeat(40), 5]) assert.match(invalidIntent({ ...ok, amount }), /amount/);
+  });
+  it('rejects odd asset codes', () => {
+    for (const asset of ['', 'C C D', 'x'.repeat(40), 7]) assert.match(invalidIntent({ ...ok, asset }), /asset/);
   });
 });
