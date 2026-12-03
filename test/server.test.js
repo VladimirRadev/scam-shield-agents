@@ -18,7 +18,7 @@ let anchored = null;
 let clock = Date.now();
 let registryThrows = false;
 
-const shield = createShield({
+const deps = {
   stateDir: fs.mkdtempSync(path.join(os.tmpdir(), 'shield-srv-')),
   cardFile: new URL('../site/cards/scam-shield.json', import.meta.url).pathname,
   account: { address: 'shieldAccount', signKey: SHIELD_KEY.toString('hex'), badge: 'B' },
@@ -44,7 +44,8 @@ const shield = createShield({
     ownerCredential: async () => ({ idp: 'Concordium testnet IP', status: 'Active', validTo: '203612', arThreshold: 2, arCount: 3 }),
   },
   anchor: { anchor: async (seq, head) => { anchored = { seq, head }; return `anchorTx-${seq}`; }, latest: async () => anchored },
-});
+};
+const shield = createShield(deps);
 
 let base;
 before(async () => { await new Promise((r) => shield.server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${shield.server.address().port}`; });
@@ -167,5 +168,30 @@ describe('verified reports and receipts', () => {
     assert.equal(shield.pending.size, 0);
     assert.equal(shield.sessions.size, 0);
     clock = Date.now();
+  });
+  it("refuses to anchor when the contract's latest head is not in this log (one instance per log)", async () => {
+    const ours = anchored;
+    for (const foreign of [{ seq: 999, head: 'f'.repeat(64) }, { seq: 1, head: 'f'.repeat(64) }]) {
+      anchored = foreign;
+      const r = await post('/v1/log/anchor', {});
+      assert.equal(r.status, 409);
+      assert.match((await r.json()).error, /another log/);
+    }
+    anchored = ours;
+    assert.equal((await post('/v1/log/anchor', {})).status, 200);
+  });
+  it('still returns the paid verdict when the automatic anchor fails', async () => {
+    const auto = createShield({ ...deps, stateDir: fs.mkdtempSync(path.join(os.tmpdir(), 'shield-auto-')), anchorEvery: 1 });
+    await new Promise((r) => auto.server.listen(0, '127.0.0.1', r));
+    const at = `http://127.0.0.1:${auto.server.address().port}`;
+    const ours = anchored;
+    anchored = { seq: 999, head: 'f'.repeat(64) };
+    try {
+      const req = await (await fetch(`${at}/v1/session`, { method: 'POST' })).json();
+      const { session } = await (await fetch(`${at}/v1/session/${req.requestId}`, { method: 'POST', body: JSON.stringify({ presentation: `proof-for:${BUYER}` }) })).json();
+      const r = await fetch(`${at}/v1/check-payment`, { method: 'POST', headers: { 'x-shield-session': session, 'payment-signature': `paid-by:${BUYER}` }, body: JSON.stringify(intent(PAYEE)) });
+      assert.equal(r.status, 200);
+      assert.equal(verifyVerdict(await r.json(), SHIELD_PUB), true);
+    } finally { anchored = ours; auto.server.close(); }
   });
 });

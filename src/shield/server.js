@@ -53,6 +53,10 @@ export function createShield(deps) {
   async function anchorHead() {
     const h = log.head;
     const latest = await deps.anchor.latest();
+    // One audit_anchor instance serves one log (sequence numbers must increase), so a fresh log needs a fresh instance.
+    if (latest && log.slice(latest.seq, latest.seq)[0]?.hash !== latest.head) {
+      throw Object.assign(new Error(`the audit_anchor instance holds seq ${latest.seq} of another log: a fresh log needs a fresh instance (npm run setup -- new-anchor)`), { status: 409 });
+    }
     if (h.seq === 0 || (latest && latest.seq >= h.seq)) return { seq: latest?.seq ?? 0, head: latest?.head ?? null, tx: null, note: 'nothing new to anchor' };
     const tx = await deps.anchor.anchor(h.seq, h.hash);
     log.append('anchor', { seq: h.seq, head: h.hash, tx });
@@ -114,7 +118,8 @@ export function createShield(deps) {
       doc.log = { seq: log.head.seq + 1, prev: log.head.hash };
       const verdict = signVerdict(doc, deps.account.signKey);
       log.append('verdict', { verdict });
-      if (deps.anchorEvery && log.head.seq % deps.anchorEvery === 0) await anchorHead();
+      // The buyer has paid and the verdict is logged: an anchor failure must never cost the buyer the verdict.
+      if (deps.anchorEvery && log.head.seq % deps.anchorEvery === 0) await anchorHead().catch((e) => console.error('anchor skipped:', String(e.message).slice(0, 200)));
       send(res, 200, verdict, { 'PAYMENT-RESPONSE': deps.x402.paymentResponseHeader(settled) });
     },
 
