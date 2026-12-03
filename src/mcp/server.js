@@ -60,7 +60,7 @@ export function createMcp(errand = new Errand({ account: roleAccount(process.env
 
   server.registerTool('verify_receipt', {
     title: 'Verify a Scam Shield verdict receipt',
-    description: "Checks a verdict this agent received, without trusting Scam Shield: this agent's own copy, its signature against the Shield account key read from chain, and the hash chain up to the earliest anchor that covers it, read from the anchor transaction on chain.",
+    description: "Checks a verdict this agent received against the chain, using this agent's own copy (not the one Scam Shield sends back): its signature against the Shield account key read from chain, and the hash chain from it to the anchor named in the receipt, whose head is read from the anchor transaction on chain. Success proves Scam Shield signed this verdict and anchored a log that holds it unchanged; it does not prove the verdict was right.",
     inputSchema: { verdict_id: z.string().uuid() },
   }, async ({ verdict_id }) => text(await errand.verifyReceipt(verdict_id)));
 

@@ -42,6 +42,16 @@ describe('hash-chained log', () => {
     assert.match(verifyReceipt({ ...own, decision: 'PAY' }, entries, anchor), /not my copy/);
     assert.match(verifyReceipt(own, entries, null), /no anchor/);
   });
+  it('refuses a receipt that ends at a later anchor when its own entries record an earlier covering one', () => {
+    const log = new HashLog(path.join(tmp(), 'log.jsonl'));
+    const own = { id: 'v1', decision: 'PAY', log: { seq: 1, prev: log.head.hash } };
+    const e = log.append('verdict', { verdict: own });
+    log.append('anchor', { seq: e.seq, head: e.hash, tx: 'earlier' }); // an anchor already covered the verdict
+    log.append('session', { account: 'acc' });
+    const later = { seq: log.head.seq, head: log.head.hash };
+    assert.match(verifyReceipt(own, log.slice(e.seq, later.seq), later), /earlier anchor/);
+    assert.equal(verifyReceipt(own, [e], { seq: e.seq, head: e.hash }), null);
+  });
   it('detects a verdict moved to another log position', () => {
     const log = new HashLog(path.join(tmp(), 'log.jsonl'));
     const own = { id: 'v1', decision: 'PAY', log: { seq: 5, prev: '0'.repeat(64) } }; // signed for seq 5

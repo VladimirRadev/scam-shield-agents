@@ -1,6 +1,7 @@
 // Append-only, hash-chained log of everything Scam Shield decides (sessions, payments, verdicts, reports, anchors),
 // built to support EU AI Act Article 12 record keeping. Entries hold public data and hashes only, no message text.
-// The head hash is anchored on chain (audit_anchor contract), so an entry cannot be rewritten without detection.
+// The head hash is anchored on chain (audit_anchor contract): after that, rewriting any entry up to the anchored head
+// no longer matches the anchor, which anyone holding a copy of an entry can check. Entries after the last anchor are not covered.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,8 +54,10 @@ export function verifyChain(entries, startPrev = entries[0]?.prev ?? GENESIS) {
 /**
  * Checks a receipt with the AGENT'S OWN copy of a signed verdict (never the copy the service sends back):
  * the first entry must hold exactly that verdict at the log position the verdict was signed with (seq and prev),
- * the entries must form a valid chain, and the last one must equal an anchor read from chain ({seq, head}).
- * What this proves: the verdict was in the log that was anchored, and nothing up to it was changed since.
+ * the entries must form a valid chain, must not record an earlier anchor that already covered the verdict, and the
+ * last one must equal an anchor read from chain ({seq, head}).
+ * What this proves: Scam Shield committed on chain, by the anchor's block time, to a log holding this verdict unchanged.
+ * Not proven: that the verdict was right, or that no earlier anchor exists on chain (the contract history is not scanned).
  */
 export function verifyReceipt(own, entries, anchor) {
   if (!entries?.length) return 'no entries';
@@ -63,6 +66,7 @@ export function verifyReceipt(own, entries, anchor) {
   if (first.seq !== own.log?.seq || first.prev !== own.log?.prev) return 'the entry is not at the log position the verdict was signed with';
   const bad = verifyChain(entries, first.prev);
   if (bad) return bad;
+  if (entries.some((e) => e.kind === 'anchor' && e.data.seq >= first.seq)) return 'an earlier anchor already covers this verdict: the receipt must end there';
   if (!anchor) return 'no anchor on chain covers this verdict yet';
   const last = entries.at(-1);
   if (last.seq !== anchor.seq) return `receipt ends at ${last.seq} but the anchor is at ${anchor.seq}`;

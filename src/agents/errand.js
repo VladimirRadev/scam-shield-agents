@@ -124,8 +124,10 @@ export class Errand {
   }
 
   /**
-   * Checks a verdict without trusting Scam Shield: my own copy, its signature against the key on chain, and the hash
-   * chain up to the earliest covering anchor, whose head is read from the anchor transaction on chain.
+   * Checks a verdict against the chain with my own copy (never the one Scam Shield returns): its signature against the
+   * key on chain, and the hash chain from it to the anchor the receipt names, whose head is read from the anchor
+   * transaction on chain. Scam Shield names the earliest covering anchor; the entries must not show an earlier one.
+   * Proves Scam Shield signed the verdict and anchored a log holding it; not that the verdict was right.
    */
   async verifyReceipt(verdictId) {
     const receipt = await (await fetch(`${this.shieldUrl}/v1/receipts/${verdictId}`)).json();

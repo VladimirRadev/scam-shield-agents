@@ -14,7 +14,7 @@ const fake = {
     : { invoice: { from: 'Fjordhaven Data', payeeBadge: 'B' }, verdict: verdict('PAY'), paid: true, result: { dataset: { rows: [] }, payment: { tx: 'bb' } } }),
   check: async () => verdict('HOLD'),
   report: async (target) => ({ status: 200, added: true, target }),
-  verifyReceipt: async () => ({ signatureValid: true, chainProblem: null }),
+  verifyReceipt: async () => ({ signatureValid: true, problem: null }),
 };
 
 async function connect() {
