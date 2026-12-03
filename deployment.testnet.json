@@ -37,15 +37,15 @@
     }
   },
   "auditAnchor": {
-    "moduleRef": "45778ca83dc446ee4aebd1678a960b16fda826d48b78bf5a74748483d371def6",
-    "deployTx": "28785fbccda14face8a3c8dd774b83f8c31f507f963f356d605f35615b243c51",
-    "initTx": "358955ec06e4418d24c761dd9a40271259aa41a83e5ebe87ae42d1c28ad988ef",
+    "moduleRef": "8439d98a7d4d903271163e4fe14c3c26ca6f46648b39d7e16b57eb6071530efa",
+    "deployTx": "c1be9d6e43e0fb1f202ba6c41082780bd47c02e1fbcc8819d04f0b68d1c240f7",
+    "initTx": "89854be309e5c14389e228cbe92d2015422a3c66cdd835c1d4c15df3f8e2ead6",
     "contract": {
-      "index": "13212",
+      "index": "13219",
       "subindex": "0"
     },
     "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
-    "explorer": "https://ccdexplorer.io/testnet/instance/13212/0"
+    "explorer": "https://ccdexplorer.io/testnet/instance/13219/0"
   },
   "agents": {
     "shield": {
@@ -128,5 +128,18 @@
       "tx": "a9d806df80b4a9ad42d9b1605623597ef0a61fca482059af79a67fbe62019044",
       "txUrl": "https://ccdexplorer.io/testnet/transaction/a9d806df80b4a9ad42d9b1605623597ef0a61fca482059af79a67fbe62019044"
     }
-  }
+  },
+  "previousAuditAnchors": [
+    {
+      "moduleRef": "45778ca83dc446ee4aebd1678a960b16fda826d48b78bf5a74748483d371def6",
+      "deployTx": "28785fbccda14face8a3c8dd774b83f8c31f507f963f356d605f35615b243c51",
+      "initTx": "358955ec06e4418d24c761dd9a40271259aa41a83e5ebe87ae42d1c28ad988ef",
+      "contract": {
+        "index": "13212",
+        "subindex": "0"
+      },
+      "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+      "explorer": "https://ccdexplorer.io/testnet/instance/13212/0"
+    }
+  ]
 }

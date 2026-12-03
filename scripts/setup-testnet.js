@@ -11,7 +11,7 @@ import { base58 } from '@scure/base';
 import { DEPLOYMENT_FILE, KEY_DIR, SITE_DIR, explorer } from '../src/config.js';
 import { AGENTS, cardUrl } from '../src/agents/catalog.js';
 import { PAYOUT_KEYS_EXTENSION, agentOf, agentsOwnedBy, badgeOf, evmAddress, mcp, ownerOfKey, sha256Hex, signExternal, submitBuilt } from '../src/ccd/registry.js';
-import { deploy, latest } from '../src/ccd/anchor.js';
+import { deploy, latest, moduleRef } from '../src/ccd/anchor.js';
 import {
   accountExists, balanceCcd, createAccount, faucet, hasIdentity, hasRole, issueIdentity, loadIdentity, roleAccount, saveRole,
 } from '../src/ccd/wallet.js';
@@ -65,7 +65,8 @@ async function accounts(d) {
 
 /** audit_anchor instance owned by the Scam Shield account (the spike's instance 13211 is not used). */
 async function contract(d) {
-  if (d.auditAnchor?.contract) { console.log('audit_anchor exists', d.auditAnchor.contract, await latest(d.auditAnchor.contract)); return; }
+  if (d.auditAnchor?.contract && d.auditAnchor.moduleRef === moduleRef()) { console.log('audit_anchor exists', d.auditAnchor.contract, await latest(d.auditAnchor.contract)); return; }
+  if (d.auditAnchor) (d.previousAuditAnchors ??= []).push(d.auditAnchor); // the module changed: new instance, keep history
   const r = await deploy(roleAccount('shield'));
   d.auditAnchor = { ...r, owner: roleAccount('shield').address, explorer: explorer.instance(r.contract.index, r.contract.subindex) };
   console.log('audit_anchor deployed', JSON.stringify(d.auditAnchor));
@@ -88,7 +89,7 @@ async function agents(d) {
 
 // CIS-2 Mint event: tag 254, then the token id (u8 length + bytes).
 function mintedTokenId(summary) {
-  for (const u of summary.updateEvents ?? []) {
+  for (const u of summary.events ?? []) {
     for (const e of u.events ?? []) {
       const hex = typeof e === 'string' ? e : e.toString?.() ?? '';
       const b = Buffer.from(hex, 'hex');

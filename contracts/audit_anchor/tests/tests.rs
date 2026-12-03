@@ -81,10 +81,22 @@ fn sequence_must_strictly_increase() {
 }
 
 #[test]
-fn ownership_transfer_moves_the_right_to_anchor() {
+fn ownership_moves_in_two_steps() {
     let (mut chain, c) = setup();
-    assert_eq!(error_of(call(&mut chain, c, OTHER, "transferOwnership", OwnedParameter::from_serial(&OTHER).unwrap()).unwrap_err()), Error::NotOwner);
-    call(&mut chain, c, OWNER, "transferOwnership", OwnedParameter::from_serial(&OTHER).unwrap()).unwrap();
-    assert_eq!(error_of(anchor(&mut chain, c, OWNER, 1, 1).unwrap_err()), Error::NotOwner);
-    anchor(&mut chain, c, OTHER, 1, 1).unwrap();
+    let propose = |chain: &mut Chain, from, to: AccountAddress| call(chain, c, from, "proposeOwner", OwnedParameter::from_serial(&to).unwrap());
+    // only the owner may propose
+    assert_eq!(error_of(propose(&mut chain, OTHER, OTHER).unwrap_err()), Error::NotOwner);
+    // accepting without a proposal fails
+    assert_eq!(error_of(call(&mut chain, c, OTHER, "acceptOwnership", OwnedParameter::empty()).unwrap_err()), Error::NotProposedOwner);
+    propose(&mut chain, OWNER, OTHER).unwrap();
+    // a proposal alone changes nothing: the old owner still anchors, the new one cannot yet
+    anchor(&mut chain, c, OWNER, 1, 1).unwrap();
+    assert_eq!(error_of(anchor(&mut chain, c, OTHER, 2, 2).unwrap_err()), Error::NotOwner);
+    // only the proposed account can accept
+    assert_eq!(error_of(call(&mut chain, c, OWNER, "acceptOwnership", OwnedParameter::empty()).unwrap_err()), Error::NotProposedOwner);
+    let ok = call(&mut chain, c, OTHER, "acceptOwnership", OwnedParameter::empty()).unwrap();
+    let events: Vec<Event> = ok.events().flat_map(|(_, evs)| evs.iter().map(|e| e.parse().unwrap())).collect();
+    assert_eq!(events, vec![Event::OwnerChanged { old: OWNER, new: OTHER }]);
+    assert_eq!(error_of(anchor(&mut chain, c, OWNER, 3, 3).unwrap_err()), Error::NotOwner);
+    anchor(&mut chain, c, OTHER, 3, 3).unwrap();
 }

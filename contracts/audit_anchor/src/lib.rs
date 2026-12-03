@@ -1,6 +1,7 @@
 //! Audit anchor: Scam Shield writes the head hash of its hash-chained verdict log here, so a verdict receipt can
 //! later be checked against a value the operator cannot rewrite. Only the owner may anchor; sequence numbers must
-//! strictly increase; every anchor and every ownership change is an event.
+//! strictly increase; every anchor and every ownership change is an event. Ownership moves in two steps
+//! (propose, then accept by the new account), so a typo cannot lock the anchor forever.
 #![no_std]
 use concordium_std::*;
 
@@ -17,6 +18,7 @@ pub struct Anchor {
 #[derive(Serialize, SchemaType)]
 pub struct State {
     pub owner: AccountAddress,
+    pub proposed_owner: Option<AccountAddress>,
     pub latest: Option<Anchor>,
 }
 
@@ -29,6 +31,7 @@ pub struct AnchorParams {
 #[derive(Serialize, SchemaType, Debug, PartialEq, Eq)]
 pub enum Event {
     Anchored(Anchor),
+    OwnershipProposed { owner: AccountAddress, proposed: AccountAddress },
     OwnerChanged { old: AccountAddress, new: AccountAddress },
 }
 
@@ -37,6 +40,7 @@ pub enum Error {
     #[from(ParseError)]
     Parse,
     NotOwner,
+    NotProposedOwner,
     SeqNotIncreasing,
     #[from(LogError)]
     Log,
@@ -44,7 +48,7 @@ pub enum Error {
 
 #[init(contract = "audit_anchor", event = "Event")]
 fn init(ctx: &InitContext, _state_builder: &mut StateBuilder) -> InitResult<State> {
-    Ok(State { owner: ctx.init_origin(), latest: None })
+    Ok(State { owner: ctx.init_origin(), proposed_owner: None, latest: None })
 }
 
 #[receive(contract = "audit_anchor", name = "anchor", parameter = "AnchorParams", error = "Error", mutable, enable_logger)]
@@ -60,12 +64,25 @@ fn anchor(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> 
     Ok(())
 }
 
-#[receive(contract = "audit_anchor", name = "transferOwnership", parameter = "AccountAddress", error = "Error", mutable, enable_logger)]
-fn transfer_ownership(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> Result<(), Error> {
+#[receive(contract = "audit_anchor", name = "proposeOwner", parameter = "AccountAddress", error = "Error", mutable, enable_logger)]
+fn propose_owner(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> Result<(), Error> {
+    let owner = host.state().owner;
+    ensure!(ctx.sender().matches_account(&owner), Error::NotOwner);
+    let proposed: AccountAddress = ctx.parameter_cursor().get()?;
+    host.state_mut().proposed_owner = Some(proposed);
+    logger.log(&Event::OwnershipProposed { owner, proposed })?;
+    Ok(())
+}
+
+#[receive(contract = "audit_anchor", name = "acceptOwnership", error = "Error", mutable, enable_logger)]
+fn accept_ownership(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> Result<(), Error> {
+    let new = match host.state().proposed_owner {
+        Some(p) if ctx.sender().matches_account(&p) => p,
+        _ => bail!(Error::NotProposedOwner),
+    };
     let old = host.state().owner;
-    ensure!(ctx.sender().matches_account(&old), Error::NotOwner);
-    let new: AccountAddress = ctx.parameter_cursor().get()?;
     host.state_mut().owner = new;
+    host.state_mut().proposed_owner = None;
     logger.log(&Event::OwnerChanged { old, new })?;
     Ok(())
 }
