@@ -81,14 +81,14 @@ protocol-level sponsored transactions · a custom Rust smart contract (`audit_an
 
 | What | Where |
 |---|---|
-| `audit_anchor` contract | [instance 13221](https://ccdexplorer.io/testnet/instance/13221/0) (owner: the Scam Shield account; earlier instances are listed in `deployment.testnet.json`) |
+| `audit_anchor` contract | [instance 13223](https://ccdexplorer.io/testnet/instance/13223/0) (owner: the Scam Shield account; earlier instances are listed in `deployment.testnet.json`) |
 | Scam Shield agent | badge `JyP9WSBh5tpD33PAHR385` (token 1671), account [3xPbQqY2…](https://ccdexplorer.io/testnet/account/3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2) |
 | Fjordhaven Data (merchant) | badge `JyP9WTHB1vK8sAcvxnvxD` (token 1672); Solana payout `4pgbb9q4…`, EVM payout `0xac2cd297…`, both bound in CIS-8 |
 | Mira's errand agent (buyer) | badge `JyP9WUNewwp4hHriWsyYV` (token 1673), account [4cqJyaef…](https://ccdexplorer.io/testnet/account/4cqJyaefxkTPeXCuAAReayf4VSx1vWjrz2y5aXZs69B7P2rPe7) |
 | Look-alike "Fjordhaven Data" (impostor) | badge `JyP9WVU8syJzXR6ZcpPMd` (token 1674) |
 
 All public ids and transactions are in `deployment.testnet.json`. The end-to-end run of 3 December 2026 (all 19
-steps pass, every transaction linked) is `evidence/e2e-2026-12-03T19-44-57-276Z.json`.
+steps pass, every transaction linked) is `evidence/e2e-2026-12-03T20-30-44-094Z.json`.
 
 ## Run it
 

@@ -1,8 +1,8 @@
 {
   "network": "Concordium testnet",
-  "finishedAt": "2026-12-03T19:44:57.276Z",
+  "finishedAt": "2026-12-03T20:30:44.094Z",
   "failures": 0,
-  "auditAnchor": "https://ccdexplorer.io/testnet/instance/13221/0",
+  "auditAnchor": "https://ccdexplorer.io/testnet/instance/13223/0",
   "agents": {
     "shield": {
       "badge": "JyP9WSBh5tpD33PAHR385",
@@ -24,8 +24,8 @@
   "results": [
     {
       "step": "session",
-      "vraTx": "https://ccdexplorer.io/testnet/transaction/62ee687cb017216822530941b4f0c00c43b15966e59c1dc290e04f482130d7fd",
-      "vaaTx": "https://ccdexplorer.io/testnet/transaction/1db51d295503e29ae08ad13998f4a22ea87d67d1cb8ed0941952daffb7fface9"
+      "vraTx": "https://ccdexplorer.io/testnet/transaction/9bac984088b6f4c75f97ea61832c17eb6ea6f844700db391a73d87073ff415f8",
+      "vaaTx": "https://ccdexplorer.io/testnet/transaction/1492a825b76f0db512d10eb9ff0ac7d977101c5c882d76c4016d55e40c4e694d"
     },
     {
       "step": "invoice above max_amount (2 CCD asked, 1 CCD allowed) refused, no check bought",
@@ -40,8 +40,8 @@
       "got": "PAY",
       "ok": true,
       "why": "PAYEE_MATCH, OWNER_VERIFIED",
-      "verdictId": "a6a761a3-7b2d-445f-a803-309774a0589e",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/88cce023f3f44576f911f545ec7fee46a6ed728282b532c9eeeb63123759efe4",
+      "verdictId": "7d412ad2-0b53-4bef-b879-c0aec75ece4d",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/8888f287649df6ac4e66875353cefa16232bbe2d0c0611d61a3513c353b6977d",
       "binding": "MATCH",
       "codes": [
         "PAYEE_MATCH",
@@ -53,7 +53,7 @@
       "expected": true,
       "got": true,
       "ok": true,
-      "datasetPaymentTx": "https://ccdexplorer.io/testnet/transaction/b0e50f46086b1f9c4b915fcf981b50d68635619a34d15f66cdc402e505aadef6"
+      "datasetPaymentTx": "https://ccdexplorer.io/testnet/transaction/cec80ba5b6ed75c9cedb910c5be16be401b9e653370d77c884e2f960586d568e"
     },
     {
       "step": "impostor invoice (Fjordhaven badge, impostor address)",
@@ -61,8 +61,8 @@
       "got": "BLOCK",
       "ok": true,
       "why": "PAYEE_MISMATCH",
-      "verdictId": "01ae621a-dfa1-4f1d-8102-ded53c8cdad6",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/23b6819a771734ad5f3819a756a222d54d55c359ae4e58efdb9e24408a4cf320",
+      "verdictId": "de4f385f-6773-46c3-9650-151d64d6c0b4",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/8a0f598ce9296ab5811adaebd299af663231bb4dc3fe26e2d3ab4452b8f97cc6",
       "binding": "MISMATCH",
       "codes": [
         "PAYEE_MISMATCH",
@@ -82,8 +82,8 @@
       "got": "BLOCK",
       "ok": true,
       "why": "PAYEE_NOT_BOUND",
-      "verdictId": "17581f25-76c5-4450-a384-4ed412d32c08",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/cc6b2896e2f858b4ce846c6fe057829e0d5c7fdead606fcd0f4fcdc60e71c666",
+      "verdictId": "744415a5-f223-48e1-afd6-273e9c0bce8d",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/fe84cc7f1f9330597288758781067dc134c80cdb4c48b1020fdd3ce2c23110ed",
       "binding": "NO_MATCH",
       "codes": [
         "PAYEE_NOT_BOUND",
@@ -96,8 +96,8 @@
       "got": "HOLD",
       "ok": true,
       "why": "CARD_CHANGED",
-      "verdictId": "eef96f09-e04b-4ade-98f1-57bece953813",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/5a4b1fb4aa444c3245b01ba1dbff321002582a45a71fb0ff31250a963a29dd3a",
+      "verdictId": "8486f14a-d52d-4f3d-b7c5-64c016d69f22",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/321460902aca305628e17e8697431d2fef8a127566c40a6e6ebb8f3cd0f4f4f9",
       "binding": "MATCH",
       "codes": [
         "CARD_CHANGED",
@@ -111,8 +111,8 @@
       "got": "PAY",
       "ok": true,
       "why": "PAYEE_MATCH, OWNER_VERIFIED",
-      "verdictId": "b6444236-52d6-4e4d-9720-2fd4aef9ef5d",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/403c576a1fa5fdb110392df74c78a3b2b8f76d11ffe767fb3899ee9e74603936",
+      "verdictId": "b28267c9-dc62-49a7-a9e8-8cdb49c9160a",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/8be8b060cda5e89c5a88782a2f3ccfde350a87bcdc54317aabcd76d1e93389c4",
       "binding": "MATCH",
       "codes": [
         "PAYEE_MATCH",
@@ -125,8 +125,8 @@
       "got": "PAY",
       "ok": true,
       "why": "PAYEE_MATCH, OWNER_VERIFIED",
-      "verdictId": "2a446136-7eae-4dd4-a873-3c0fe8ce28a5",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/077a0aac1ab1b764fd74cc73290480dbbab711775771753c2b4aee3259da2698",
+      "verdictId": "9c5d34f4-af01-4b56-a34a-54c429fcb560",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/974e260cffae59d34685a8459e63d7e4ae5ab772d04e24ac410d516f6d5b21e3",
       "binding": "MATCH",
       "codes": [
         "PAYEE_MATCH",
@@ -139,8 +139,8 @@
       "got": "BLOCK",
       "ok": true,
       "why": "PAYEE_MISMATCH",
-      "verdictId": "cf34e84f-b938-41ef-bf21-b2351eb9ecc4",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/d58c5deb9ca3b97f658d3a9c4e8309b936a93833788a2ff3fc504d6675864f3f",
+      "verdictId": "09a71aab-78eb-43c9-a2a3-2a7ebf72b3e2",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/f1c628d36b2c51794eccd88fdce74c22bcd79c78d183fefd14ef8af286d4d47b",
       "binding": "MISMATCH",
       "codes": [
         "PAYEE_MISMATCH",
@@ -153,8 +153,8 @@
       "got": "PAY",
       "ok": true,
       "why": "PAYEE_MATCH, OWNER_VERIFIED",
-      "verdictId": "d83a420e-4461-4c2b-97f0-7fa8111c3691",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/903e9c8244c893195e56aa75326ad8a2d06f8d65eb9aab9e5c5a63ee480410d2",
+      "verdictId": "676c54b2-0a97-4c33-9180-ed69c3515696",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/a69bdb4ce9059df4b27cee53a3e090c23beeca4af4dbc25e7c35995fca292cd3",
       "binding": "MATCH",
       "codes": [
         "PAYEE_MATCH",
@@ -174,8 +174,8 @@
       "got": "HOLD",
       "ok": true,
       "why": "REPORTED",
-      "verdictId": "757b5b4e-fbef-490c-8413-036a451988fa",
-      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/ea39346697a625ab373b2b36e92e3c2b80ea56ade5eb3a4bf7dfbea3c029c3d5",
+      "verdictId": "c4bc1dd7-1042-4ebc-8791-5c2bd26ee530",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/9d559b103c6e1b657e1af77abdd316be9f396f06408fba362d56fd8a7bca1263",
       "binding": "MATCH",
       "codes": [
         "PAYEE_MATCH",
@@ -186,8 +186,8 @@
     {
       "step": "log head anchored",
       "seq": 11,
-      "anchorTx": "https://ccdexplorer.io/testnet/transaction/cf2bbd2482be144c1daa04857bc0d734bcbecec02ccca4b226fdf128580fc210",
-      "contract": "https://ccdexplorer.io/testnet/instance/13221/0"
+      "anchorTx": "https://ccdexplorer.io/testnet/transaction/162ebace01a187306efc9d2acd1d5e1e3de84cd4dd37b1ee5faaea20d50c7184",
+      "contract": "https://ccdexplorer.io/testnet/instance/13223/0"
     },
     {
       "step": "receipt of the PAY verdict: signature of my copy (key from chain)",
@@ -201,7 +201,7 @@
       "got": null,
       "ok": true,
       "anchoredSeq": 11,
-      "anchorTx": "https://ccdexplorer.io/testnet/transaction/cf2bbd2482be144c1daa04857bc0d734bcbecec02ccca4b226fdf128580fc210",
+      "anchorTx": "https://ccdexplorer.io/testnet/transaction/162ebace01a187306efc9d2acd1d5e1e3de84cd4dd37b1ee5faaea20d50c7184",
       "entries": 10
     },
     {
@@ -216,7 +216,7 @@
       "got": null,
       "ok": true,
       "anchoredSeq": 11,
-      "anchorTx": "https://ccdexplorer.io/testnet/transaction/cf2bbd2482be144c1daa04857bc0d734bcbecec02ccca4b226fdf128580fc210",
+      "anchorTx": "https://ccdexplorer.io/testnet/transaction/162ebace01a187306efc9d2acd1d5e1e3de84cd4dd37b1ee5faaea20d50c7184",
       "entries": 9
     },
     {
