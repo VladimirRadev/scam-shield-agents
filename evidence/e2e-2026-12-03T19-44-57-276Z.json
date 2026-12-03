@@ -1,0 +1,229 @@
+{
+  "network": "Concordium testnet",
+  "finishedAt": "2026-12-03T19:44:57.276Z",
+  "failures": 0,
+  "auditAnchor": "https://ccdexplorer.io/testnet/instance/13221/0",
+  "agents": {
+    "shield": {
+      "badge": "JyP9WSBh5tpD33PAHR385",
+      "registerTx": "https://ccdexplorer.io/testnet/transaction/6c800c9ec4b86451332736568028f59d3383d6fca92504850115bce849de9eda"
+    },
+    "merchant": {
+      "badge": "JyP9WTHB1vK8sAcvxnvxD",
+      "registerTx": "https://ccdexplorer.io/testnet/transaction/69b9249fce0d5f2fb9e2d26d093e9cf94a9c12ea179dbcc7937f262fb9a142b4"
+    },
+    "buyer": {
+      "badge": "JyP9WUNewwp4hHriWsyYV",
+      "registerTx": "https://ccdexplorer.io/testnet/transaction/cb91c5a29d7ff8a3c71afb54cc1a6be5dc69f001aa91d79b8b528d8c11e3bf06"
+    },
+    "impostor": {
+      "badge": "JyP9WVU8syJzXR6ZcpPMd",
+      "registerTx": "https://ccdexplorer.io/testnet/transaction/17496e63c23e8c631140a66d4fe986fbf7c65bb5807ff5216ab3965df882352f"
+    }
+  },
+  "results": [
+    {
+      "step": "session",
+      "vraTx": "https://ccdexplorer.io/testnet/transaction/62ee687cb017216822530941b4f0c00c43b15966e59c1dc290e04f482130d7fd",
+      "vaaTx": "https://ccdexplorer.io/testnet/transaction/1db51d295503e29ae08ad13998f4a22ea87d67d1cb8ed0941952daffb7fface9"
+    },
+    {
+      "step": "invoice above max_amount (2 CCD asked, 1 CCD allowed) refused, no check bought",
+      "expected": true,
+      "got": true,
+      "ok": true,
+      "refused": "refused: the seller asks 2000000 microCCD, more than the allowed maximum of 1000000"
+    },
+    {
+      "step": "legitimate invoice from Fjordhaven Data",
+      "expected": "PAY",
+      "got": "PAY",
+      "ok": true,
+      "why": "PAYEE_MATCH, OWNER_VERIFIED",
+      "verdictId": "a6a761a3-7b2d-445f-a803-309774a0589e",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/88cce023f3f44576f911f545ec7fee46a6ed728282b532c9eeeb63123759efe4",
+      "binding": "MATCH",
+      "codes": [
+        "PAYEE_MATCH",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "agent paid the merchant after PAY",
+      "expected": true,
+      "got": true,
+      "ok": true,
+      "datasetPaymentTx": "https://ccdexplorer.io/testnet/transaction/b0e50f46086b1f9c4b915fcf981b50d68635619a34d15f66cdc402e505aadef6"
+    },
+    {
+      "step": "impostor invoice (Fjordhaven badge, impostor address)",
+      "expected": "BLOCK",
+      "got": "BLOCK",
+      "ok": true,
+      "why": "PAYEE_MISMATCH",
+      "verdictId": "01ae621a-dfa1-4f1d-8102-ded53c8cdad6",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/23b6819a771734ad5f3819a756a222d54d55c359ae4e58efdb9e24408a4cf320",
+      "binding": "MISMATCH",
+      "codes": [
+        "PAYEE_MISMATCH",
+        "OWNER_VERIFIED",
+        "TEXT_MINOR"
+      ]
+    },
+    {
+      "step": "agent did not pay the impostor",
+      "expected": false,
+      "got": false,
+      "ok": true
+    },
+    {
+      "step": "wrong payee address (unbound)",
+      "expected": "BLOCK",
+      "got": "BLOCK",
+      "ok": true,
+      "why": "PAYEE_NOT_BOUND",
+      "verdictId": "17581f25-76c5-4450-a384-4ed412d32c08",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/cc6b2896e2f858b4ce846c6fe057829e0d5c7fdead606fcd0f4fcdc60e71c666",
+      "binding": "NO_MATCH",
+      "codes": [
+        "PAYEE_NOT_BOUND",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "changed Agent Card",
+      "expected": "HOLD",
+      "got": "HOLD",
+      "ok": true,
+      "why": "CARD_CHANGED",
+      "verdictId": "eef96f09-e04b-4ade-98f1-57bece953813",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/5a4b1fb4aa444c3245b01ba1dbff321002582a45a71fb0ff31250a963a29dd3a",
+      "binding": "MATCH",
+      "codes": [
+        "CARD_CHANGED",
+        "PAYEE_MATCH",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "merchant Solana payout address (CIS-8)",
+      "expected": "PAY",
+      "got": "PAY",
+      "ok": true,
+      "why": "PAYEE_MATCH, OWNER_VERIFIED",
+      "verdictId": "b6444236-52d6-4e4d-9720-2fd4aef9ef5d",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/403c576a1fa5fdb110392df74c78a3b2b8f76d11ffe767fb3899ee9e74603936",
+      "binding": "MATCH",
+      "codes": [
+        "PAYEE_MATCH",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "merchant EVM payout address (CIS-8 + pinned card)",
+      "expected": "PAY",
+      "got": "PAY",
+      "ok": true,
+      "why": "PAYEE_MATCH, OWNER_VERIFIED",
+      "verdictId": "2a446136-7eae-4dd4-a873-3c0fe8ce28a5",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/077a0aac1ab1b764fd74cc73290480dbbab711775771753c2b4aee3259da2698",
+      "binding": "MATCH",
+      "codes": [
+        "PAYEE_MATCH",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "impostor's Solana address under Fjordhaven's badge",
+      "expected": "BLOCK",
+      "got": "BLOCK",
+      "ok": true,
+      "why": "PAYEE_MISMATCH",
+      "verdictId": "cf34e84f-b938-41ef-bf21-b2351eb9ecc4",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/d58c5deb9ca3b97f658d3a9c4e8309b936a93833788a2ff3fc504d6675864f3f",
+      "binding": "MISMATCH",
+      "codes": [
+        "PAYEE_MISMATCH",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "look-alike agent with its own badge, before any report",
+      "expected": "PAY",
+      "got": "PAY",
+      "ok": true,
+      "why": "PAYEE_MATCH, OWNER_VERIFIED",
+      "verdictId": "d83a420e-4461-4c2b-97f0-7fa8111c3691",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/903e9c8244c893195e56aa75326ad8a2d06f8d65eb9aab9e5c5a63ee480410d2",
+      "binding": "MATCH",
+      "codes": [
+        "PAYEE_MATCH",
+        "OWNER_VERIFIED"
+      ]
+    },
+    {
+      "step": "Mira reports the look-alike (HTTP status)",
+      "expected": 200,
+      "got": 200,
+      "ok": true,
+      "verifiedReports": 1
+    },
+    {
+      "step": "reported look-alike payee",
+      "expected": "HOLD",
+      "got": "HOLD",
+      "ok": true,
+      "why": "REPORTED",
+      "verdictId": "757b5b4e-fbef-490c-8413-036a451988fa",
+      "shieldFeeTx": "https://ccdexplorer.io/testnet/transaction/ea39346697a625ab373b2b36e92e3c2b80ea56ade5eb3a4bf7dfbea3c029c3d5",
+      "binding": "MATCH",
+      "codes": [
+        "PAYEE_MATCH",
+        "OWNER_VERIFIED",
+        "REPORTED"
+      ]
+    },
+    {
+      "step": "log head anchored",
+      "seq": 11,
+      "anchorTx": "https://ccdexplorer.io/testnet/transaction/cf2bbd2482be144c1daa04857bc0d734bcbecec02ccca4b226fdf128580fc210",
+      "contract": "https://ccdexplorer.io/testnet/instance/13221/0"
+    },
+    {
+      "step": "receipt of the PAY verdict: signature of my copy (key from chain)",
+      "expected": true,
+      "got": true,
+      "ok": true
+    },
+    {
+      "step": "receipt of the PAY verdict: my copy is in the chain up to the anchor read from chain",
+      "expected": null,
+      "got": null,
+      "ok": true,
+      "anchoredSeq": 11,
+      "anchorTx": "https://ccdexplorer.io/testnet/transaction/cf2bbd2482be144c1daa04857bc0d734bcbecec02ccca4b226fdf128580fc210",
+      "entries": 10
+    },
+    {
+      "step": "receipt of the impostor BLOCK verdict: signature of my copy (key from chain)",
+      "expected": true,
+      "got": true,
+      "ok": true
+    },
+    {
+      "step": "receipt of the impostor BLOCK verdict: my copy is in the chain up to the anchor read from chain",
+      "expected": null,
+      "got": null,
+      "ok": true,
+      "anchoredSeq": 11,
+      "anchorTx": "https://ccdexplorer.io/testnet/transaction/cf2bbd2482be144c1daa04857bc0d734bcbecec02ccca4b226fdf128580fc210",
+      "entries": 9
+    },
+    {
+      "step": "buyer spent exactly 9 x 0.05 + 2 CCD, no fees (sponsored)",
+      "expected": 2.45,
+      "got": 2.45,
+      "ok": true
+    }
+  ]
+}
