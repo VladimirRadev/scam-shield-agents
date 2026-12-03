@@ -28,7 +28,7 @@ const person = (firstName, lastName, country, dobYear, n) => ({
   idDocExpiresAt: ymd(today.getFullYear() + 5), nationalIdNo: `TEST-N-${n}`, taxIdNo: `TEST-T-${n}`, expiry: `${today.getFullYear() + 10}-12`,
 });
 const IDENTITIES = {
-  // "mira" already exists from the feasibility spike (fictional Mira Lindholm, Denmark, born 1990).
+  mira: person('Mira', 'Lindholm', 'DK', 1990, '190488'), // owns the errand agent (here it exists since the feasibility spike)
   operator: person('Elin', 'Solberg', 'SE', 1985, '310442'), // operates Scam Shield
   fjord: person('Soren', 'Vestergaard', 'DK', 1979, '228190'), // owns the Fjordhaven Data merchant agent
   impostor: person('Ravi', 'Aalto', 'FI', 1993, '771305'), // runs the look-alike agent
