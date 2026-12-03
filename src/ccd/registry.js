@@ -48,22 +48,15 @@ export async function ownerOfKey({ namespace, key_type, public_key_hex }) {
 export const sha256Hex = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 
 export const MAX_CARD_BYTES = 64 * 1024;
-const defaultPolicy = () => {
-  const base = new URL(CARD_BASE_URL);
-  const hosts = (process.env.CARD_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
-  if (base.protocol === 'https:') hosts.push(base.hostname);
-  return { base: CARD_BASE_URL, hosts };
-};
+// The card host of CARD_BASE_URL plus any hosts listed in CARD_HOSTS; only https counts.
+const defaultPolicy = () => ({
+  hosts: [new URL(CARD_BASE_URL).hostname, ...(process.env.CARD_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean)],
+});
 
-/**
- * Card URLs we are willing to fetch: the exact configured card origin (CARD_BASE_URL; plain http only for that
- * origin, which is the local demo), or https on a host listed in CARD_HOSTS. Everything else is refused, so a badge
- * cannot make Scam Shield call internal addresses.
- */
-export function cardUrlAllowed(uri, { base, hosts } = defaultPolicy()) {
+/** Card URLs we fetch: https on a configured card host, nothing else, so a badge cannot make Scam Shield call internal addresses. */
+export function cardUrlAllowed(uri, { hosts } = defaultPolicy()) {
   let u;
   try { u = new URL(uri); } catch { return false; }
-  if (u.origin === new URL(base).origin) return true;
   return u.protocol === 'https:' && hosts.includes(u.hostname);
 }
 

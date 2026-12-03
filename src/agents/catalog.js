@@ -1,6 +1,6 @@
-// The demo agents: who owns them, where their services and cards live. Local URLs for the testnet run; after
-// publishing, CARD_BASE_URL points at GitHub Pages and the setup step "cards" re-pins the card hashes.
-export const CARD_BASE_URL = (process.env.CARD_BASE_URL ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
+// The demo agents: who owns them, where their services and cards live. The services run locally for the testnet run;
+// the Agent Cards are published on GitHub Pages (https), and the setup step "cards" pins their hashes on chain.
+export const CARD_BASE_URL = (process.env.CARD_BASE_URL ?? 'https://vladimirradev.github.io/scam-shield-agents').replace(/\/$/, '');
 export const SHIELD_URL = process.env.SHIELD_URL ?? 'http://127.0.0.1:8790';
 export const MERCHANT_URL = process.env.MERCHANT_URL ?? 'http://127.0.0.1:8791';
 
