@@ -7,6 +7,7 @@ import { base58 } from '@scure/base';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { keccak_256 } from '@noble/hashes/sha3';
 import { CAIP2, CIS8, CIS8004, INDEXER_URL, MCP_URL } from '../config.js';
+import { CARD_BASE_URL } from '../agents/catalog.js';
 import { grpc, paramHex, retry, updateContract, view } from './chain.js';
 
 export const PAYOUT_KEYS_EXTENSION = 'urn:scam-shield-agents:payout-keys:v1';
@@ -46,12 +47,55 @@ export async function ownerOfKey({ namespace, key_type, public_key_hex }) {
 
 export const sha256Hex = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 
-/** Downloads an Agent Card and returns its exact bytes (what a verifier must hash) and parsed JSON. */
-export async function fetchCard(uri, fetchImpl = fetch) {
-  const r = await fetchImpl(uri, { signal: AbortSignal.timeout(5000) });
-  if (!r.ok) throw new Error(`card HTTP ${r.status}`);
-  const bytes = Buffer.from(await r.arrayBuffer());
-  return { bytes, json: JSON.parse(bytes.toString('utf8')), sha256: sha256Hex(bytes) };
+export const MAX_CARD_BYTES = 64 * 1024;
+const defaultPolicy = () => {
+  const base = new URL(CARD_BASE_URL);
+  const hosts = (process.env.CARD_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  if (base.protocol === 'https:') hosts.push(base.hostname);
+  return { base: CARD_BASE_URL, hosts };
+};
+
+/**
+ * Card URLs we are willing to fetch: the exact configured card origin (CARD_BASE_URL; plain http only for that
+ * origin, which is the local demo), or https on a host listed in CARD_HOSTS. Everything else is refused, so a badge
+ * cannot make Scam Shield call internal addresses.
+ */
+export function cardUrlAllowed(uri, { base, hosts } = defaultPolicy()) {
+  let u;
+  try { u = new URL(uri); } catch { return false; }
+  if (u.origin === new URL(base).origin) return true;
+  return u.protocol === 'https:' && hosts.includes(u.hostname);
+}
+
+const CARD_ERRORS = ['card host not allowed', 'redirect refused', 'card too large', 'card is not JSON', 'card unreachable'];
+const cardFail = (m) => { throw new Error(m); };
+
+/**
+ * Downloads an Agent Card: allowed hosts only, no redirects, at most 64 KB, 5 s. Errors are fixed categories, never
+ * the remote body or a socket message. Returns the exact bytes (what a verifier must hash) and the parsed JSON.
+ */
+export async function fetchCard(uri, fetchImpl = fetch, policy = defaultPolicy()) {
+  if (!cardUrlAllowed(uri, policy)) cardFail('card host not allowed');
+  let r;
+  try { r = await fetchImpl(uri, { redirect: 'manual', signal: AbortSignal.timeout(5000) }); } catch { cardFail('card unreachable'); }
+  if (r.status >= 300 && r.status < 400) cardFail('redirect refused');
+  if (!r.ok) cardFail(`card HTTP ${r.status}`);
+  if (Number(r.headers.get('content-length') ?? 0) > MAX_CARD_BYTES) cardFail('card too large');
+  const chunks = [];
+  let size = 0;
+  const reader = r.body.getReader();
+  for (;;) {
+    let part;
+    try { part = await reader.read(); } catch { cardFail('card unreachable'); }
+    if (part.done) break;
+    size += part.value.length;
+    if (size > MAX_CARD_BYTES) { await reader.cancel().catch(() => {}); cardFail('card too large'); }
+    chunks.push(part.value);
+  }
+  const bytes = Buffer.concat(chunks);
+  let json;
+  try { json = JSON.parse(bytes.toString('utf8')); } catch { cardFail('card is not JSON'); }
+  return { bytes, json, sha256: sha256Hex(bytes) };
 }
 
 /** Badge -> on-chain record + card integrity. Never throws for an unknown badge; reports it instead. */
@@ -67,7 +111,7 @@ export async function resolveBadge(badge, fetchImpl = fetch) {
       out.card = c.json;
       out.cardSha256 = c.sha256;
       out.cardHashOk = !!agent.metadataHash && c.sha256 === agent.metadataHash;
-    } catch (e) { out.cardError = String(e.message ?? e); }
+    } catch (e) { out.cardError = CARD_ERRORS.includes(e.message) || /^card HTTP \d{3}$/.test(e.message) ? e.message : 'card unreachable'; }
   }
   return out;
 }
