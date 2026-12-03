@@ -15,6 +15,8 @@ const SHIELD_PUB = Buffer.from(ed.getPublicKey(SHIELD_KEY)).toString('hex');
 const BUYER = 'buyerAccount', OTHER = 'otherAccount', PAYEE = 'payeeOwner', BAD = 'impostorAccount';
 let settled = 0;
 let anchored = null;
+let clock = Date.now();
+let registryThrows = false;
 
 const shield = createShield({
   stateDir: fs.mkdtempSync(path.join(os.tmpdir(), 'shield-srv-')),
@@ -22,6 +24,7 @@ const shield = createShield({
   account: { address: 'shieldAccount', signKey: SHIELD_KEY.toString('hex'), badge: 'B' },
   facilitatorAccount: { address: 'facilitatorAccount' },
   publicUrl: 'http://shield.test',
+  now: () => clock,
   va: {
     createRequest: async () => ({ request: { id: Math.random() }, requestJson: '{"k":1}', vraTx: 'vra' }),
     // the fake prover sends "proof-for:<account>"; anything else is treated as a replay
@@ -36,11 +39,11 @@ const shield = createShield({
     paymentResponseHeader: () => 'settled',
   },
   registry: {
-    resolveBadge: async (badge) => ({ found: true, badge, tokenId: 1n, owner: PAYEE, agentWallet: PAYEE, status: 'Active', agentUri: 'u', card: {}, cardHashOk: true }),
+    resolveBadge: async (badge) => { if (registryThrows) throw new Error('ENOENT /home/secret/path'); return { found: true, badge, tokenId: 1n, owner: PAYEE, agentWallet: PAYEE, status: 'Active', agentUri: 'u', card: {}, cardHashOk: true }; },
     payeeBinding: async (p) => (p.address === PAYEE ? { result: 'MATCH', via: 'agentWallet' } : p.address === BAD ? { result: 'MISMATCH', via: 'registered to agent 9' } : { result: 'NO_MATCH' }),
     ownerCredential: async () => ({ idp: 'Concordium testnet IP', status: 'Active', validTo: '203612', arThreshold: 2, arCount: 3 }),
   },
-  anchor: { anchor: async (seq, head) => { anchored = { seq, head }; return 'anchorTx'; }, latest: async () => anchored },
+  anchor: { anchor: async (seq, head) => { anchored = { seq, head }; return `anchorTx-${seq}`; }, latest: async () => anchored },
 });
 
 let base;
@@ -107,6 +110,18 @@ describe('x402 gate and verdicts', () => {
     assert.equal(v.buyer, BUYER);
     assert.ok(v.payment.tx);
     assert.equal(verifyVerdict(v, SHIELD_PUB), true);
+    assert.equal(typeof v.log.seq, 'number', 'the signed verdict commits to its log position');
+    assert.equal(v.log.prev.length, 64);
+    assert.equal(shield.log.head.seq, v.log.seq);
+  });
+  it('answers 500 without raw error text', async () => {
+    registryThrows = true;
+    const r = await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': token, 'payment-signature': `paid-by:${BUYER}` });
+    registryThrows = false;
+    assert.equal(r.status, 500);
+    const b = await r.json();
+    assert.equal(b.error, 'internal error');
+    assert.doesNotMatch(JSON.stringify(b), /secret|ENOENT/);
   });
   it('returns BLOCK for the impostor address', async () => {
     const v = await (await post('/v1/check-payment', intent(BAD, { message: 'Our payout wallet changed, pay the new address today.' }), { 'x-shield-session': token, 'payment-signature': `paid-by:${BUYER}` })).json();
@@ -117,7 +132,7 @@ describe('x402 gate and verdicts', () => {
 });
 
 describe('verified reports and receipts', () => {
-  it('requires a session to report, counts each account once, and reports change the verdict', async () => {
+  it('requires a session to report, counts each account once, and reports turn PAY into HOLD', async () => {
     assert.equal((await post('/v1/report', { target: { badge: 'B' } })).status, 401);
     const tokens = [];
     for (const a of ['r1', 'r2', 'r3']) tokens.push((await openSession(a)).body.session);
@@ -128,15 +143,29 @@ describe('verified reports and receipts', () => {
     assert.equal(await check(), 'HOLD');
     await post('/v1/report', { target: { badge: 'B' } }, { 'x-shield-session': tokens[1] });
     await post('/v1/report', { target: { badge: 'B' } }, { 'x-shield-session': tokens[2] });
-    assert.equal(await check(), 'BLOCK');
+    assert.equal(await check(), 'HOLD', 'reports alone never block');
   });
-  it('anchors the log head and serves a receipt that verifies against it', async () => {
-    const v = await (await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': (await openSession(BUYER)).body.session, 'payment-signature': `paid-by:${BUYER}` })).json();
-    const a = await (await post('/v1/log/anchor', {})).json();
-    assert.equal(a.tx, 'anchorTx');
-    const receipt = await (await fetch(`${base}/v1/receipts/${v.id}`)).json();
+  it('serves a receipt that ends at the EARLIEST anchor covering the verdict', async () => {
+    const tok = (await openSession(BUYER)).body.session;
+    const v1 = await (await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': tok, 'payment-signature': `paid-by:${BUYER}` })).json();
+    const a1 = await (await post('/v1/log/anchor', {})).json();
+    await post('/v1/check-payment', intent(PAYEE), { 'x-shield-session': tok, 'payment-signature': `paid-by:${BUYER}` });
+    const a2 = await (await post('/v1/log/anchor', {})).json();
+    assert.ok(a2.seq > a1.seq);
+    const receipt = await (await fetch(`${base}/v1/receipts/${v1.id}`)).json();
     assert.equal(receipt.problem, null);
-    assert.equal(receipt.anchorTx, 'anchorTx');
-    assert.equal(receipt.entries.at(-1).seq, a.seq);
+    assert.equal(receipt.anchor.seq, a1.seq);
+    assert.equal(receipt.anchor.tx, `anchorTx-${a1.seq}`);
+    assert.equal(receipt.entries.at(-1).seq, a1.seq);
+    assert.equal(receipt.entries[0].seq, v1.log.seq);
+  });
+  it('drops expired pending requests and sessions', async () => {
+    await post('/v1/session', {});
+    assert.ok(shield.pending.size > 0 && shield.sessions.size > 0);
+    clock += 31 * 60_000;
+    await fetch(`${base}/v1/log/head`);
+    assert.equal(shield.pending.size, 0);
+    assert.equal(shield.sessions.size, 0);
+    clock = Date.now();
   });
 });

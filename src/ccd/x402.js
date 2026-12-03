@@ -35,7 +35,7 @@ export async function verifyPayment(fac, header, reqs) {
   try { payload = decodePaymentSignatureHeader(header); } catch { return { ok: false, error: 'unreadable payment header' }; }
   const full = { ...payload, accepted: reqs, resource: { url: reqs.resource } };
   let v;
-  try { v = await fac.verify(full, reqs); } catch (e) { return { ok: false, error: `payment verification failed: ${e.message}` }; }
+  try { v = await fac.verify(full, reqs); } catch { return { ok: false, error: 'payment verification failed' }; }
   if (!v.isValid) return { ok: false, error: `payment invalid: ${v.invalidReason ?? 'unknown'}` };
   return {
     ok: true, payer: v.payer,

@@ -13,6 +13,7 @@ import { signVerdict } from './sign.js';
 export const PRICE_MICRO_CCD = 50_000n; // 0.05 test CCD per check
 const SESSION_TTL_MS = 30 * 60_000;
 const REQUEST_TTL_MS = 10 * 60_000;
+const MAX_PENDING = 1000;
 
 async function readJson(req, limit = 64 * 1024) {
   let size = 0;
@@ -35,13 +36,18 @@ export function createShield(deps) {
   const stateDir = deps.stateDir ?? path.join(STATE_DIR, 'shield');
   const log = new HashLog(path.join(stateDir, 'log.jsonl'));
   const reports = new Reports(path.join(stateDir, 'reports.json'));
+  const now = deps.now ?? Date.now;
   const pending = new Map(); // requestId -> { request, created }   (single use)
   const sessions = new Map(); // token -> { account, expires }
+  const prune = () => {
+    for (const [k, p] of pending) if (now() - p.created > REQUEST_TTL_MS) pending.delete(k);
+    for (const [k, s] of sessions) if (s.expires <= now()) sessions.delete(k);
+  };
   const verdictDeps = { ...deps.registry, reportCount: async (keys) => reports.count(keys) };
 
   const session = (req) => {
     const s = sessions.get(req.headers['x-shield-session']);
-    return s && s.expires > Date.now() ? s : null;
+    return s && s.expires > now() ? s : null;
   };
 
   async function anchorHead() {
@@ -62,8 +68,9 @@ export function createShield(deps) {
     // 1. A buyer asks for a session: we anchor a single-use verification request on chain (VRA).
     'POST /v1/session': async (req, res) => {
       const { request, requestJson, vraTx } = await deps.va.createRequest(deps.publicUrl, 'Scam Shield buyer session');
+      if (pending.size >= MAX_PENDING) return send(res, 503, { error: 'too many open requests, try again later' });
       const id = crypto.randomUUID();
-      pending.set(id, { request, created: Date.now() });
+      pending.set(id, { request, created: now() });
       send(res, 200, { requestId: id, requestJson, vraTx });
     },
 
@@ -71,14 +78,14 @@ export function createShield(deps) {
     'POST /v1/session/:id': async (req, res, id) => {
       const p = pending.get(id);
       pending.delete(id);
-      if (!p || Date.now() - p.created > REQUEST_TTL_MS) return send(res, 404, { error: 'unknown, used or expired request' });
+      if (!p || now() - p.created > REQUEST_TTL_MS) return send(res, 404, { error: 'unknown, used or expired request' });
       const body = await readJson(req, 256 * 1024);
       if (typeof body.presentation !== 'string') return send(res, 400, { error: 'presentation (JSON string) is required' });
       const v = await deps.va.verifyPresentation(p.request, body.presentation);
       if (!v.ok) return send(res, 403, { error: v.error });
       const vaaTx = await deps.va.anchorAudit(p.request, v.presentation);
       const token = crypto.randomBytes(32).toString('hex');
-      sessions.set(token, { account: v.account, expires: Date.now() + SESSION_TTL_MS });
+      sessions.set(token, { account: v.account, expires: now() + SESSION_TTL_MS });
       log.append('session', { account: v.account, vaaTx });
       send(res, 200, { session: token, account: v.account, vaaTx, expiresInSeconds: SESSION_TTL_MS / 1000 });
     },
@@ -103,6 +110,8 @@ export function createShield(deps) {
         buyer: s.account, shield: { account: deps.account.address, badge: deps.account.badge ?? null },
         payment: { tx: settled.transaction, amountMicroCcd: PRICE_MICRO_CCD.toString() },
       });
+      // The signed verdict commits to its own position in the hash chain (no await between here and append).
+      doc.log = { seq: log.head.seq + 1, prev: log.head.hash };
       const verdict = signVerdict(doc, deps.account.signKey);
       log.append('verdict', { verdict });
       if (deps.anchorEvery && log.head.seq % deps.anchorEvery === 0) await anchorHead();
@@ -122,15 +131,15 @@ export function createShield(deps) {
       send(res, added ? 200 : 409, { added, target: key, verifiedReports: reports.count([key]) });
     },
 
-    // A receipt proves what Scam Shield said: the hash chain from the verdict to the head anchored on chain.
+    // A receipt: the hash chain from the verdict to the EARLIEST anchor that covers it, with that anchor's
+    // transaction, so the agent can read the anchored head from chain and compare it with its own verdict copy.
     'GET /v1/receipts/:id': async (req, res, id) => {
       const entry = log.find((e) => e.kind === 'verdict' && e.data.verdict.id === id);
       if (!entry) return send(res, 404, { error: 'unknown verdict' });
-      const latest = await deps.anchor.latest();
-      const to = latest && latest.seq >= entry.seq ? latest.seq : log.head.seq;
-      const receipt = { verdict: entry.data.verdict, entries: log.slice(entry.seq, to) };
-      const anchorEntry = latest && log.find((e) => e.kind === 'anchor' && e.data.seq === latest.seq);
-      send(res, 200, { ...receipt, anchor: latest, anchorTx: anchorEntry?.data.tx ?? null, problem: verifyReceipt(receipt, latest) });
+      const a = log.find((e) => e.kind === 'anchor' && e.data.seq >= entry.seq);
+      const entries = log.slice(entry.seq, a ? a.data.seq : log.head.seq);
+      const anchor = a ? { seq: a.data.seq, head: a.data.head, tx: a.data.tx } : null;
+      send(res, 200, { verdict: entry.data.verdict, entries, anchor, problem: verifyReceipt(entry.data.verdict, entries, anchor) });
     },
 
     'GET /v1/log/head': async (req, res) => send(res, 200, { seq: log.head.seq, head: log.head.hash, anchored: await deps.anchor.latest() }),
@@ -147,11 +156,14 @@ export function createShield(deps) {
     const id = parts.length === 4 ? parts[3] : null;
     const handler = routes[`${req.method} ${url.pathname}`] ?? (id && routes[`${req.method} /${parts[1]}/${parts[2]}/:id`]);
     if (!handler) return send(res, 404, { error: 'not found' });
+    prune();
     try { await handler(req, res, id); } catch (e) {
-      if (!res.headersSent) send(res, e.status ?? 500, { error: String(e.message ?? e).slice(0, 300) });
+      // Only our own 4xx messages go out; anything unexpected is logged locally and answered generically.
+      if (!e.status) console.error('internal error:', String(e.stack ?? e).slice(0, 500));
+      if (!res.headersSent) send(res, e.status ?? 500, { error: e.status ? e.message : 'internal error' });
     }
   });
-  return { server, log, reports, sessions, anchorHead };
+  return { server, log, reports, sessions, pending, anchorHead };
 }
 
 /** Wires the real Concordium adapter (testnet) and starts listening. */

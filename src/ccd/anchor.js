@@ -2,9 +2,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CcdAmount, ContractName, Energy, ModuleReference, Parameter, Transaction } from '@concordium/web-sdk';
+import { CcdAmount, ContractName, Energy, ModuleReference, Parameter, Transaction, TransactionHash } from '@concordium/web-sdk';
 import { ROOT } from '../config.js';
-import { grpc, send, updateContract, view } from './chain.js';
+import { grpc, retry, send, updateContract, view } from './chain.js';
 
 export const MODULE_FILE = path.join(ROOT, 'contracts/audit_anchor/concordium-out/module.wasm.v1');
 
@@ -42,4 +42,21 @@ export async function latest(contract) {
   const r = await view(addr(contract), 'audit_anchor', 'latest', undefined);
   const a = r && 'Some' in r ? r.Some[0] : null;
   return a ? { seq: Number(a.seq), head: a.head, at: a.at } : null;
+}
+
+/**
+ * Reads one anchor from chain by its transaction: the transaction must be finalized and be an update of OUR
+ * audit_anchor instance, and its Anchored event (tag 0, seq u64 LE, head 32 bytes, time u64 LE) is decoded.
+ */
+export async function anchorFromTx(txHash, contract) {
+  const s = await retry(() => grpc().getBlockItemStatus(TransactionHash.fromHexString(txHash)));
+  if (s.status !== 'finalized') return null;
+  for (const u of s.outcome.summary.events ?? []) {
+    if (u.tag !== 'Updated' || String(u.address.index) !== String(contract.index) || String(u.address.subindex) !== String(contract.subindex)) continue;
+    for (const hex of u.events ?? []) {
+      const b = Buffer.from(String(hex), 'hex');
+      if (b.length === 49 && b[0] === 0) return { seq: Number(b.readBigUInt64LE(1)), head: b.subarray(9, 41).toString('hex'), at: Number(b.readBigUInt64LE(41)) };
+    }
+  }
+  return null;
 }

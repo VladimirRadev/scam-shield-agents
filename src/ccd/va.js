@@ -79,7 +79,7 @@ export function contextMismatch(requestJsonObj, presentationJsonObj, anchorBlock
  */
 export async function verifyPresentation(request, presentationJson) {
   let pres;
-  try { pres = VerifiablePresentationV1.fromJSON(JSONBig.parse(presentationJson)); } catch (e) { return { ok: false, error: `unreadable presentation: ${e.message}` }; }
+  try { pres = VerifiablePresentationV1.fromJSON(JSONBig.parse(presentationJson)); } catch { return { ok: false, error: 'unreadable presentation' }; }
   const reqJ = JSON.parse(JSONBig.stringify(request));
   const presJ = JSON.parse(JSONBig.stringify(pres));
   const anchor = await retry(() => grpc().getBlockItemStatus(request.transactionRef));
@@ -95,7 +95,7 @@ export async function verifyPresentation(request, presentationJson) {
 
   let v;
   try { v = await VerifiablePresentationV1.verifyWithNode(pres, grpc(), NETWORK); } catch (e) { v = { type: 'failed', error: e }; }
-  if (v.type !== 'success') return { ok: false, error: `proof rejected: ${String(v.error?.message ?? v.error)}` };
+  if (v.type !== 'success') return { ok: false, error: 'proof rejected' };
   if (v.result.credentialsStatus.some((s) => s !== CredentialStatus.Active)) return { ok: false, error: `credential not active: ${v.result.credentialsStatus.map((s) => CredentialStatus[s]).join(',')}` };
 
   const credId = String(cred.credentialSubject.id).split(':').pop();

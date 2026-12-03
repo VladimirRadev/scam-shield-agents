@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import * as ed from '@noble/ed25519';
+import '../src/shield/sign.js'; // sets the sha512 hook @noble/ed25519 needs
 import { contextMismatch } from '../src/ccd/va.js';
-import { HashLog, verifyChain, verifyReceipt } from '../src/shield/log.js';
+import { HashLog, canonical, verifyChain, verifyReceipt } from '../src/shield/log.js';
 import { signVerdict, verifyVerdict } from '../src/shield/sign.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'shield-'));
@@ -28,17 +29,24 @@ describe('hash-chained log', () => {
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('PAY', 'BLOCK'));
     assert.throws(() => new HashLog(file), /corrupt/);
   });
-  it('verifies a receipt up to the anchored head, and fails when the log was rewritten', () => {
+  it("verifies the agent's OWN copy of a verdict up to an anchored head", () => {
     const log = new HashLog(path.join(tmp(), 'log.jsonl'));
-    const verdict = { id: 'v1', decision: 'BLOCK' };
-    const e = log.append('verdict', { verdict });
     log.append('session', { account: 'acc' });
+    const own = { id: 'v1', decision: 'BLOCK', log: { seq: log.head.seq + 1, prev: log.head.hash } };
+    const e = log.append('verdict', { verdict: own });
+    log.append('session', { account: 'acc2' });
     const anchor = { seq: log.head.seq, head: log.head.hash };
-    const receipt = { verdict, entries: log.slice(e.seq, anchor.seq) };
-    assert.equal(verifyReceipt(receipt, anchor), null);
-    assert.match(verifyReceipt(receipt, { ...anchor, head: 'f'.repeat(64) }), /rewritten/);
-    assert.match(verifyReceipt({ verdict: { ...verdict, decision: 'PAY' }, entries: receipt.entries }, anchor), /not this verdict/);
-    assert.match(verifyReceipt(receipt, null), /no anchor/);
+    const entries = log.slice(e.seq, anchor.seq);
+    assert.equal(verifyReceipt(own, entries, anchor), null);
+    assert.match(verifyReceipt(own, entries, { ...anchor, head: 'f'.repeat(64) }), /rewritten/);
+    assert.match(verifyReceipt({ ...own, decision: 'PAY' }, entries, anchor), /not my copy/);
+    assert.match(verifyReceipt(own, entries, null), /no anchor/);
+  });
+  it('detects a verdict moved to another log position', () => {
+    const log = new HashLog(path.join(tmp(), 'log.jsonl'));
+    const own = { id: 'v1', decision: 'PAY', log: { seq: 5, prev: '0'.repeat(64) } }; // signed for seq 5
+    const e = log.append('verdict', { verdict: own }); // but logged at seq 1
+    assert.match(verifyReceipt(own, [e], { seq: e.seq, head: e.hash }), /log position/);
   });
 });
 
@@ -49,6 +57,14 @@ describe('verdict signature', () => {
     const v = signVerdict({ id: 'x', decision: 'HOLD', reasons: [] }, priv.toString('hex'));
     assert.equal(verifyVerdict(v, pub), true);
     assert.equal(verifyVerdict({ ...v, decision: 'PAY' }, pub), false);
+  });
+  it('signs with a domain prefix, so a bare signature over the same JSON does not verify', () => {
+    const priv = Buffer.alloc(32, 6);
+    const pub = Buffer.from(ed.getPublicKey(priv)).toString('hex');
+    const v = { id: 'y', decision: 'PAY' };
+    const bare = Buffer.from(ed.sign(Buffer.from(canonical(v)), priv)).toString('hex');
+    assert.equal(verifyVerdict({ ...v, signature: bare }, pub), false);
+    assert.equal(verifyVerdict(signVerdict(v, priv.toString('hex')), pub), true);
   });
 });
 

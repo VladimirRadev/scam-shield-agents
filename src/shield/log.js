@@ -51,18 +51,21 @@ export function verifyChain(entries, startPrev = entries[0]?.prev ?? GENESIS) {
 }
 
 /**
- * Checks a receipt: the entries from the verdict's entry up to an anchored entry must form a valid chain, the first
- * must contain this verdict, and the last hash must equal the head anchored on chain at that sequence number.
+ * Checks a receipt with the AGENT'S OWN copy of a signed verdict (never the copy the service sends back):
+ * the first entry must hold exactly that verdict at the log position the verdict was signed with (seq and prev),
+ * the entries must form a valid chain, and the last one must equal an anchor read from chain ({seq, head}).
+ * What this proves: the verdict was in the log that was anchored, and nothing up to it was changed since.
  */
-export function verifyReceipt(receipt, onChainAnchor) {
-  const { verdict, entries } = receipt;
+export function verifyReceipt(own, entries, anchor) {
   if (!entries?.length) return 'no entries';
-  if (entries[0].kind !== 'verdict' || canonical(entries[0].data.verdict) !== canonical(verdict)) return 'the first entry is not this verdict';
-  const bad = verifyChain(entries, entries[0].prev);
+  const first = entries[0];
+  if (first.kind !== 'verdict' || canonical(first.data.verdict) !== canonical(own)) return 'the first entry is not my copy of this verdict';
+  if (first.seq !== own.log?.seq || first.prev !== own.log?.prev) return 'the entry is not at the log position the verdict was signed with';
+  const bad = verifyChain(entries, first.prev);
   if (bad) return bad;
-  if (!onChainAnchor) return 'no anchor on chain yet';
+  if (!anchor) return 'no anchor on chain covers this verdict yet';
   const last = entries.at(-1);
-  if (last.seq !== onChainAnchor.seq) return `receipt ends at ${last.seq} but the chain anchor is at ${onChainAnchor.seq}`;
-  if (last.hash !== onChainAnchor.head) return 'the anchored head does not match: the log was rewritten';
+  if (last.seq !== anchor.seq) return `receipt ends at ${last.seq} but the anchor is at ${anchor.seq}`;
+  if (last.hash !== anchor.head) return 'the anchored head does not match: the log was rewritten';
   return null;
 }
