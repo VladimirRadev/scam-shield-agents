@@ -44,9 +44,9 @@
       "badge": "JyP9WSBh5tpD33PAHR385",
       "registerTx": "6c800c9ec4b86451332736568028f59d3383d6fca92504850115bce849de9eda",
       "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/6c800c9ec4b86451332736568028f59d3383d6fca92504850115bce849de9eda",
-      "setUriTx": "39ebeff4696e35849be01d31eebca742183dbb3d74b0fce14e4e9e4bdb3dd79b",
-      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/39ebeff4696e35849be01d31eebca742183dbb3d74b0fce14e4e9e4bdb3dd79b",
-      "cardUri": "http://127.0.0.1:8787/cards/scam-shield.json",
+      "setUriTx": "d93d2aba819585f03a136ae39329c4e05501e18ce26f46cfb92e7d745d016baa",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/d93d2aba819585f03a136ae39329c4e05501e18ce26f46cfb92e7d745d016baa",
+      "cardUri": "https://vladimirradev.github.io/scam-shield-agents/cards/scam-shield.json",
       "cardSha256": "6927414d9686c412408516c41e7e3eb08ab396331241b3fb32f02eaa5bdf60de"
     },
     "merchant": {
@@ -56,9 +56,9 @@
       "badge": "JyP9WTHB1vK8sAcvxnvxD",
       "registerTx": "69b9249fce0d5f2fb9e2d26d093e9cf94a9c12ea179dbcc7937f262fb9a142b4",
       "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/69b9249fce0d5f2fb9e2d26d093e9cf94a9c12ea179dbcc7937f262fb9a142b4",
-      "setUriTx": "0e4f3c4be1c2a1d912f098bd984ff07f532b83c37dda7f1b80b7dcb7bffabc7a",
-      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/0e4f3c4be1c2a1d912f098bd984ff07f532b83c37dda7f1b80b7dcb7bffabc7a",
-      "cardUri": "http://127.0.0.1:8787/cards/fjordhaven-data.json",
+      "setUriTx": "c3f70aa8a98e03b9ca8bebbf662d31f0ede2de3eb30efc56f185677310e1cb25",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/c3f70aa8a98e03b9ca8bebbf662d31f0ede2de3eb30efc56f185677310e1cb25",
+      "cardUri": "https://vladimirradev.github.io/scam-shield-agents/cards/fjordhaven-data.json",
       "cardSha256": "a71a3dafe52262fb9272c353cdafdf4a171ba5514f4d83478621f9f21ad09667"
     },
     "buyer": {
@@ -68,9 +68,9 @@
       "badge": "JyP9WUNewwp4hHriWsyYV",
       "registerTx": "cb91c5a29d7ff8a3c71afb54cc1a6be5dc69f001aa91d79b8b528d8c11e3bf06",
       "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/cb91c5a29d7ff8a3c71afb54cc1a6be5dc69f001aa91d79b8b528d8c11e3bf06",
-      "setUriTx": "316e22a4c83f039d8bd373494e9304200e4f76a57969d8008ead3db2759582c1",
-      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/316e22a4c83f039d8bd373494e9304200e4f76a57969d8008ead3db2759582c1",
-      "cardUri": "http://127.0.0.1:8787/cards/errand-agent.json",
+      "setUriTx": "c9f486d6def4f6f4c11e1947bff9c34d5d522b341462852d286325269fbd6d0d",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/c9f486d6def4f6f4c11e1947bff9c34d5d522b341462852d286325269fbd6d0d",
+      "cardUri": "https://vladimirradev.github.io/scam-shield-agents/cards/errand-agent.json",
       "cardSha256": "1f226aed8ff0542a7dc27e9d93544d33d5edc58b92db2276315d5652d0318d36"
     },
     "impostor": {
@@ -80,9 +80,9 @@
       "badge": "JyP9WVU8syJzXR6ZcpPMd",
       "registerTx": "17496e63c23e8c631140a66d4fe986fbf7c65bb5807ff5216ab3965df882352f",
       "registerTxUrl": "https://ccdexplorer.io/testnet/transaction/17496e63c23e8c631140a66d4fe986fbf7c65bb5807ff5216ab3965df882352f",
-      "setUriTx": "eb8d4b34349214e61fc3b8080d00b81e44cc5303ad65c4c232f074238b4ce0fb",
-      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/eb8d4b34349214e61fc3b8080d00b81e44cc5303ad65c4c232f074238b4ce0fb",
-      "cardUri": "http://127.0.0.1:8787/cards/fjordhaven-data-lookalike.json",
+      "setUriTx": "89cba7473d3782e717209438c4d6de124423ca8dec8588d158fc4a2c645cc349",
+      "setUriTxUrl": "https://ccdexplorer.io/testnet/transaction/89cba7473d3782e717209438c4d6de124423ca8dec8588d158fc4a2c645cc349",
+      "cardUri": "https://vladimirradev.github.io/scam-shield-agents/cards/fjordhaven-data-lookalike.json",
       "cardSha256": "7a09106a434412cff8c622b9fa236d5f91caea90b496636a07a1928e624dedae"
     }
   },
