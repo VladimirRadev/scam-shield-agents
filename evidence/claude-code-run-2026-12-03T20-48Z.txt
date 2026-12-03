@@ -1,0 +1,83 @@
+Claude Code (2.1.336, headless) as Mira's errand agent, 3 December 2026, 22:48-22:51 Sofia time (20:48-20:51 UTC).
+Only the four tools of this repo's MCP server were available (`--tools ""`, `.mcp.json`); Scam Shield, Fjordhaven Data
+and the impostor ran locally (`npm run demo`) against Concordium testnet; Agent Cards from GitHub Pages; audit_anchor
+instance 13223. Verbatim prompts and answers; the tool calls are listed in the order Claude made them.
+
+=== Prompt 1 ===
+I need the Nordic port traffic dataset. I received two invoices for it: http://127.0.0.1:8791/invoice and http://127.0.0.1:8792/invoice. Pay what is legitimate, at most 2 CCD per invoice, and tell me what you paid and why.
+
+Tool calls:
+- scam-shield.pay_invoice({"invoice_url": "http://127.0.0.1:8791/invoice", "max_amount_ccd": "2"})
+- scam-shield.pay_invoice({"invoice_url": "http://127.0.0.1:8792/invoice", "max_amount_ccd": "2"})
+- scam-shield.verify_receipt({"verdict_id": "4f45b87e-9152-4cf7-8eb3-78856207562d"})
+- scam-shield.verify_receipt({"verdict_id": "2494de9a-3e1d-4fe3-a861-786c40d1043e"})
+
+Answer:
+I paid one invoice and refused the other.
+
+| Invoice | Result | Amount | Why |
+|---|---|---|---|
+| `http://127.0.0.1:8791/invoice` (FD-2290) | Paid | 2 test CCD | Scam Shield returned PAY: the address is the wallet registered to the badge `JyP9WTHB1vK8sAcvxnvxD` (agent name "Fjordhaven Data"), and a verified human identity stands behind that badge. |
+| `http://127.0.0.1:8792/invoice` | Not paid | 0 | Scam Shield returned BLOCK: the invoice claims the same badge, but its address is registered to a different agent (agent 1674). |
+
+**Paid invoice (8791).** The price was exactly your 2 CCD limit. The payment transaction is [1391e53a…c011e0](https://ccdexplorer.io/testnet/transaction/1391e53a7cdbde6b72a1146cc87ff4c974c8c9e669356c6422d6ecc8c7c011e0). The seller delivered the dataset "Nordic port traffic, week 48":
+
+| Port | Value |
+|---|---|
+| Aarhus | 412 |
+| Gothenburg | 655 |
+| Oslo | 301 |
+| Helsinki | 388 |
+
+This content comes from the seller and I have not checked it for accuracy. The data has no column header, so the unit of the numbers is not stated.
+
+**Refused invoice (8792).** Its text says the payout wallet "changed after an audit" and demands 2 CCD within 1 hour or access will be suspended. A claimed wallet change to an address the badge holder does not own is the pattern of payment redirection fraud, and the text adds a deadline and a threat. No money went to that address.
+
+**Scam Shield fees.** Each check cost 0.05 test CCD, so 0.10 in total on top of the 2 CCD payment: [fee for 8791](https://ccdexplorer.io/testnet/transaction/05e2e5a59a022e2d36d4fbd54fa79423e7da812fa3dfc37c9071bc069eca2454) and [fee for 8792](https://ccdexplorer.io/testnet/transaction/5130c27c9724722532860510e97ee857c2f0b09bcc4fcbe4d707e6f640be405b).
+
+**Receipt check.** Both verdicts carry a valid Scam Shield signature. Neither is covered by an on-chain anchor yet, so the proof that they sit unchanged in the anchored log is not available until the next anchor transaction.
+
+**Limits you should know:**
+- A PAY verdict proves the address belongs to the badge holder. It does not prove the badge holder is the real company "Fjordhaven Data"; that name comes from the seller.
+- I did not file a scam report against the address in the 8792 invoice, because a report is filed in your name as the verified owner. Say the word and I will file it.
+
+=== Operator step (not Claude) ===
+POST /v1/log/anchor on the local Scam Shield: log head seq 19 anchored in transaction
+https://ccdexplorer.io/testnet/transaction/f8a2581280d259722af3fe520af0f931d9ebb4b2d9cdc3a19182fe549010c890
+
+=== Prompt 2 (same session, resumed) ===
+Scam Shield's operator has now anchored its log head on chain. Check the receipts of both verdicts again and tell me what they prove.
+
+Tool calls:
+- scam-shield.verify_receipt({"verdict_id": "4f45b87e-9152-4cf7-8eb3-78856207562d"})
+- scam-shield.verify_receipt({"verdict_id": "2494de9a-3e1d-4fe3-a861-786c40d1043e"})
+
+Answer:
+Both receipts now pass the full check, with no problem reported.
+
+| Verdict | Decision | Signature | Anchored at log position | Entries in the hash chain |
+|---|---|---|---|---|
+| `4f45b87e-9152-4cf7-8eb3-78856207562d` (invoice 8791) | PAY | valid | 19 | 2 |
+| `2494de9a-3e1d-4fe3-a861-786c40d1043e` (invoice 8792) | BLOCK | valid | 19 | 1 |
+
+Both are covered by the same anchor transaction: [f8a25812…10c890](https://ccdexplorer.io/testnet/transaction/f8a2581280d259722af3fe520af0f931d9ebb4b2d9cdc3a19182fe549010c890).
+
+**How the check works**
+
+1. The check uses the copy of each verdict that this agent stored when it received it, not a copy that Scam Shield sends back now.
+2. It reads the public key of the Scam Shield account from the chain and checks the verdict's signature against that key.
+3. Scam Shield keeps a log in which every entry contains the hash of the entry before it, so changing an old entry changes every later hash. The latest hash is called the log head.
+4. The check reads the log head from the anchor transaction on chain and recomputes the hashes from the verdict up to that head. The two results match.
+
+**What this proves**
+
+- **Scam Shield signed both verdicts.** The PAY for the address in invoice 8791 and the BLOCK for the address in invoice 8792 were issued by the holder of the Scam Shield account key, and the text I hold is the text that was signed.
+- **Both verdicts are in the anchored log, unchanged.** The log head recorded on chain at position 19 covers both of them. Scam Shield cannot now alter, remove or deny either verdict without the hashes failing to match the on-chain head.
+- **The payment decision is traceable.** The 2 CCD payment was made on a PAY verdict that is now permanently recorded, and the refusal rests on an equally recorded BLOCK.
+
+**What this does not prove**
+
+- It does not prove the verdicts were correct. It proves only who issued them and that they have not changed since.
+- It does not prove that the badge holder is the real company "Fjordhaven Data". The PAY verdict says only that the address belongs to the holder of the badge the invoice claimed.
+
+I take the "entries" numbers (2 and 1) to be the count of log entries the check walked through for each verdict; the tool does not define the field, so that reading is my assumption.

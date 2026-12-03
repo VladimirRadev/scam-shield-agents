@@ -89,6 +89,8 @@ protocol-level sponsored transactions · a custom Rust smart contract (`audit_an
 
 All public ids and transactions are in `deployment.testnet.json`. The end-to-end run of 3 December 2026 (all 19
 steps pass, every transaction linked) is `evidence/e2e-2026-12-03T20-30-44-094Z.json`.
+A Claude Code run through the MCP server (pay two invoices with a 2 CCD maximum, then check both receipts against
+the anchor) is `evidence/claude-code-run-2026-12-03T20-48Z.txt`.
 
 ## Run it
 
