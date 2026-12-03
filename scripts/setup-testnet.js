@@ -1,6 +1,7 @@
 // Idempotent testnet setup. Every step first checks chain state or local files and is skipped when already done.
 // Public results go to deployment.testnet.json (committed); secrets stay in KEY_DIR (0600).
 //   node --import tsx scripts/setup-testnet.js [step...]   steps: accounts contract agents keys cards (default: all)
+//   new-anchor (only on request): a fresh audit_anchor instance for a fresh log, e.g. a new SHIELD_STATE_DIR
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,6 +71,13 @@ async function contract(d) {
   const r = await deploy(roleAccount('shield'));
   d.auditAnchor = { ...r, owner: roleAccount('shield').address, explorer: explorer.instance(r.contract.index, r.contract.subindex) };
   console.log('audit_anchor deployed', JSON.stringify(d.auditAnchor));
+}
+
+/** One audit_anchor instance serves one log (sequence numbers only increase): a fresh log gets a fresh instance. */
+async function newAnchor(d) {
+  if (d.auditAnchor) (d.previousAuditAnchors ??= []).push(d.auditAnchor);
+  delete d.auditAnchor;
+  await contract(d);
 }
 
 /** Registers the four demo agents in the official testnet CIS-8004 registry (one NFT each). */
@@ -188,8 +196,8 @@ async function cards(d) {
   }
 }
 
-const STEPS = { accounts, contract, agents, keys, cards };
-export async function run(names = Object.keys(STEPS)) {
+const STEPS = { accounts, contract, agents, keys, cards, 'new-anchor': newAnchor };
+export async function run(names = ['accounts', 'contract', 'agents', 'keys', 'cards']) {
   const d = deployment();
   for (const n of names) { console.log(`== ${n}`); await STEPS[n](d); saveDeployment(d); }
   return d;
