@@ -75,9 +75,11 @@ async function contract(d) {
 
 /** One audit_anchor instance serves one log (sequence numbers only increase): a fresh log gets a fresh instance. */
 async function newAnchor(d) {
-  if (d.auditAnchor) (d.previousAuditAnchors ??= []).push(d.auditAnchor);
+  const prev = d.auditAnchor;
+  if (prev) (d.previousAuditAnchors ??= []).push(prev);
   delete d.auditAnchor;
   await contract(d);
+  if (!d.auditAnchor.deployTx && prev?.moduleRef === d.auditAnchor.moduleRef) d.auditAnchor.deployTx = prev.deployTx; // same module
 }
 
 /** Registers the four demo agents in the official testnet CIS-8004 registry (one NFT each). */

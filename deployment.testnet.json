@@ -36,17 +36,6 @@
       "explorer": "https://ccdexplorer.io/testnet/account/4FANCpgiWMDCpQ94D4Zs6coiqsCS6GJqKbJkjLGCWMZoBR4VMj"
     }
   },
-  "auditAnchor": {
-    "moduleRef": "8439d98a7d4d903271163e4fe14c3c26ca6f46648b39d7e16b57eb6071530efa",
-    "deployTx": "c1be9d6e43e0fb1f202ba6c41082780bd47c02e1fbcc8819d04f0b68d1c240f7",
-    "initTx": "89854be309e5c14389e228cbe92d2015422a3c66cdd835c1d4c15df3f8e2ead6",
-    "contract": {
-      "index": "13219",
-      "subindex": "0"
-    },
-    "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
-    "explorer": "https://ccdexplorer.io/testnet/instance/13219/0"
-  },
   "agents": {
     "shield": {
       "name": "Scam Shield",
@@ -140,6 +129,28 @@
       },
       "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
       "explorer": "https://ccdexplorer.io/testnet/instance/13212/0"
+    },
+    {
+      "moduleRef": "8439d98a7d4d903271163e4fe14c3c26ca6f46648b39d7e16b57eb6071530efa",
+      "deployTx": "c1be9d6e43e0fb1f202ba6c41082780bd47c02e1fbcc8819d04f0b68d1c240f7",
+      "initTx": "89854be309e5c14389e228cbe92d2015422a3c66cdd835c1d4c15df3f8e2ead6",
+      "contract": {
+        "index": "13219",
+        "subindex": "0"
+      },
+      "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+      "explorer": "https://ccdexplorer.io/testnet/instance/13219/0"
     }
-  ]
+  ],
+  "auditAnchor": {
+    "moduleRef": "8439d98a7d4d903271163e4fe14c3c26ca6f46648b39d7e16b57eb6071530efa",
+    "deployTx": "c1be9d6e43e0fb1f202ba6c41082780bd47c02e1fbcc8819d04f0b68d1c240f7",
+    "initTx": "7065fa665b47464ce1c97a84c2eeb1a53b1400f4c07c69850c1efc333530446b",
+    "contract": {
+      "index": "13221",
+      "subindex": "0"
+    },
+    "owner": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
+    "explorer": "https://ccdexplorer.io/testnet/instance/13221/0"
+  }
 }
