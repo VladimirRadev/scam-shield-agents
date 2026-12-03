@@ -1,6 +1,6 @@
 // End-to-end run on Concordium testnet with every real component: Agent Registry reads, CIS-8 bindings, Verify and
 // Access (VRA + ZK proof + VAA), x402 sponsored payments, the audit_anchor contract. Prints CCDExplorer links and
-// writes evidence/e2e-<time>.json (public data only).
+// writes evidence/e2e-<time>.json (public data only). Run with a fresh SHIELD_STATE_DIR for a clean log and reports.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,15 +42,19 @@ try {
   results.push({ step: 'session', vraTx: explorer.tx(s.vraTx), vaaTx: explorer.tx(s.vaaTx) });
   console.log(`session opened  VRA ${explorer.tx(s.vraTx)}  VAA ${explorer.tx(s.vaaTx)}`);
 
-  // 2. The real invoice: Scam Shield says PAY, the agent pays Fjordhaven over x402
+  // 2a. The seller asks more than the agent's maximum: refused before any check is bought
+  const capped = await errand.payInvoice('http://127.0.0.1:8791/invoice', { maxMicroCcd: 1_000_000n });
+  step('invoice above max_amount (2 CCD asked, 1 CCD allowed) refused, no check bought', true, !capped.paid && capped.verdict === null, { refused: capped.refused });
+
+  // 2b. The real invoice: Scam Shield says PAY, the agent pays Fjordhaven over x402
   checks++;
-  const legit = await errand.payInvoice('http://127.0.0.1:8791/invoice');
+  const legit = await errand.payInvoice('http://127.0.0.1:8791/invoice', { maxMicroCcd: 2_000_000n });
   step('legitimate invoice from Fjordhaven Data', 'PAY', legit.verdict.decision, { why: why(legit.verdict), ...vlinks(legit.verdict) });
   step('agent paid the merchant after PAY', true, legit.paid, legit.paid ? { datasetPaymentTx: explorer.tx(legit.result.payment.tx) } : {});
 
   // 3. The impostor's invoice claims Fjordhaven's badge but asks to be paid to its own account
   checks++;
-  const fake = await errand.payInvoice('http://127.0.0.1:8792/invoice');
+  const fake = await errand.payInvoice('http://127.0.0.1:8792/invoice', { maxMicroCcd: 2_000_000n });
   step('impostor invoice (Fjordhaven badge, impostor address)', 'BLOCK', fake.verdict.decision, { why: why(fake.verdict), ...vlinks(fake.verdict) }, 'PAYEE_MISMATCH');
   step('agent did not pay the impostor', false, fake.paid);
 
@@ -79,21 +83,21 @@ try {
   // 7. The look-alike agent with its OWN valid badge: registry checks pass; a verified human's report makes it HOLD
   const lookIntent = { payTo: { network: CAIP2, address: L.owner }, amount: '2000000', asset: 'CCD', payeeBadge: L.badge, message: 'Fjordhaven Data billing: please pay invoice FD-2291.' };
   const before = await check(lookIntent);
-  results.push({ step: 'look-alike agent before any report', got: before.decision, why: why(before), ...vlinks(before) });
-  console.log(`INFO  look-alike agent before any report: ${before.decision} (${why(before)})`);
+  step('look-alike agent with its own badge, before any report', 'PAY', before.decision, { why: why(before), ...vlinks(before) }, 'PAYEE_MATCH');
   const rep = await errand.report({ badge: L.badge }, 'Copies Fjordhaven Data and asks for payment to its own wallet.');
-  results.push({ step: 'Mira reports the look-alike', status: rep.status, verifiedReports: rep.verifiedReports });
-  console.log(`INFO  report filed: HTTP ${rep.status}, verified reports on this badge: ${rep.verifiedReports}`);
+  step('Mira reports the look-alike (HTTP status)', 200, rep.status, { verifiedReports: rep.verifiedReports });
   const afterReport = await check(lookIntent);
   step('reported look-alike payee', 'HOLD', afterReport.decision, { why: why(afterReport), ...vlinks(afterReport) }, 'REPORTED');
 
-  // 8. Accountability: anchor the log head on chain, then verify a receipt without trusting Scam Shield
+  // 8. Accountability: anchor the log head on chain, then check receipts against the chain with the agent's own copies
   const a = await (await fetch('http://127.0.0.1:8790/v1/log/anchor', { method: 'POST' })).json();
   results.push({ step: 'log head anchored', seq: a.seq, anchorTx: a.tx && explorer.tx(a.tx), contract: d.auditAnchor.explorer });
   console.log(`anchored log head seq ${a.seq}: ${a.tx && explorer.tx(a.tx)}`);
-  const rc = await errand.verifyReceipt(legit.verdict.id);
-  step('receipt of the PAY verdict: signature (key from chain)', true, rc.signatureValid);
-  step('receipt of the PAY verdict: hash chain matches the on-chain anchor', null, rc.chainProblem, { anchoredSeq: rc.anchoredSeq, entries: rc.entries });
+  for (const [label, v] of [['PAY verdict', legit.verdict], ['impostor BLOCK verdict', fake.verdict]]) {
+    const rc = await errand.verifyReceipt(v.id);
+    step(`receipt of the ${label}: signature of my copy (key from chain)`, true, rc.signatureValid);
+    step(`receipt of the ${label}: my copy is in the chain up to the anchor read from chain`, null, rc.problem, { anchoredSeq: rc.anchoredSeq, anchorTx: rc.anchorTx && explorer.tx(rc.anchorTx), entries: rc.entries });
+  }
 
   // 9. Fees were sponsored: the buyer's balance fell by exactly what it paid (checks + dataset), no fees
   await new Promise((r) => setTimeout(r, 3000));
