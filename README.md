@@ -13,6 +13,8 @@ report it, and reports then give HOLD.
 
 Built for the Concordium Trusted Agents Hackathon (Encode Club, December 2026). Runs on **Concordium testnet**.
 
+Demo video (2:36): https://youtu.be/Eo13HV8mRFY
+
 ## What is reused and what was built during this hackathon
 
 | Part | Origin |
